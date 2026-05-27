@@ -34,13 +34,21 @@ type InfoItem = {
   value: ReactNode;
 };
 
-function buildInfo(email: string): InfoItem[] {
+const WECHAT_ID = "drizzle2001";
+const QQ_ID = "396823203";
+
+function buildInfo(): InfoItem[] {
   return [
     { label: "name", value: "时雨" },
     { label: "role", value: "在读研究生·江苏" },
     { label: "status", value: "实习·上海（字节跳动）" },
     { label: "city", value: "来自·临沂" },
     { label: "stack", value: "TS / Python / C#" },
+  ];
+}
+
+function buildContacts(email: string): InfoItem[] {
+  return [
     {
       label: "mail",
       value: (
@@ -49,6 +57,8 @@ function buildInfo(email: string): InfoItem[] {
         </ActionLink>
       ),
     },
+    { label: "wechat", value: WECHAT_ID },
+    { label: "qq", value: QQ_ID },
   ];
 }
 
@@ -57,19 +67,51 @@ const PROGRAM_INFO: InfoItem[] = [
   { label: "author", value: "时雨" },
 ];
 
-function buildSocials(email: string) {
-  return [
-    {
-      name: "github",
-      href: "https://github.com/DrizzleTime",
-      hint: "@DrizzleTime",
-    },
-    {
-      name: "email",
-      href: `mailto:${email}`,
-      hint: email,
-    },
-  ];
+const SOCIALS = [
+  {
+    name: "github",
+    href: "https://github.com/DrizzleTime",
+    hint: "@DrizzleTime",
+  },
+];
+
+function InfoList({ items }: { items: InfoItem[] }) {
+  return (
+    <div className="space-y-2">
+      {items.map((item, index) => (
+        <TreeItem key={item.label} isLast={index === items.length - 1}>
+          <div className="flex flex-wrap gap-x-2">
+            <span className="text-violet-600">{item.label}:</span>
+            <span className="text-neutral-700 break-words">{item.value}</span>
+          </div>
+        </TreeItem>
+      ))}
+    </div>
+  );
+}
+
+function SocialList() {
+  return (
+    <div className="space-y-3">
+      {SOCIALS.map((item, index) => (
+        <TreeItem key={item.name} isLast={index === SOCIALS.length - 1}>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <ActionLink
+              href={item.href}
+              variant="primary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {item.name}
+            </ActionLink>
+            <MutedText as="span" className="text-sm">
+              {item.hint}
+            </MutedText>
+          </div>
+        </TreeItem>
+      ))}
+    </div>
+  );
 }
 
 const SIGNATURE = [
@@ -81,8 +123,8 @@ export default async function AboutPage() {
   ensureInstalled();
   const siteConfig = await getSiteConfig();
   const email = siteConfig.contactEmail;
-  const info = buildInfo(email);
-  const socials = buildSocials(email);
+  const info = buildInfo();
+  const contacts = buildContacts(email);
 
   return (
     <Container>
@@ -109,6 +151,8 @@ export default async function AboutPage() {
         <span>来自临沂</span>
         <span className="hidden sm:inline">|</span>
         <span>研究生 · 实习</span>
+        <span className="hidden sm:inline">|</span>
+        <span>微信 · QQ 可联系</span>
       </StatusLine>
 
       <div className="mb-3">
@@ -118,16 +162,17 @@ export default async function AboutPage() {
       <div className="flex items-start gap-4">
         <Avatar email={email} name="时雨" size={56} />
         <div className="space-y-2 min-w-0">
-          {info.map((item, index) => (
-            <TreeItem key={item.label} isLast={index === info.length - 1}>
-              <div className="flex flex-wrap gap-x-2">
-                <span className="text-violet-600">{item.label}:</span>
-                <span className="text-neutral-700 break-words">{item.value}</span>
-              </div>
-            </TreeItem>
-          ))}
+          <InfoList items={info} />
         </div>
       </div>
+
+      <Divider />
+
+      <div className="mb-3">
+        <Cmd>cat ./contact.txt</Cmd>
+      </div>
+
+      <InfoList items={contacts} />
 
       <Divider />
 
@@ -135,16 +180,7 @@ export default async function AboutPage() {
         <Cmd>cat ./program.txt</Cmd>
       </div>
 
-      <div className="space-y-2">
-        {PROGRAM_INFO.map((item, index) => (
-          <TreeItem key={item.label} isLast={index === PROGRAM_INFO.length - 1}>
-            <div className="flex flex-wrap gap-x-2">
-              <span className="text-violet-600">{item.label}:</span>
-              <span className="text-neutral-700 break-words">{item.value}</span>
-            </div>
-          </TreeItem>
-        ))}
-      </div>
+      <InfoList items={PROGRAM_INFO} />
 
       <Divider />
 
@@ -152,25 +188,7 @@ export default async function AboutPage() {
         <Cmd>ls ./social</Cmd>
       </div>
 
-      <div className="space-y-3">
-        {socials.map((item, index) => (
-          <TreeItem key={item.name} isLast={index === socials.length - 1}>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <ActionLink
-                href={item.href}
-                variant="primary"
-                target={item.href.startsWith("http") ? "_blank" : undefined}
-                rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}
-              >
-                {item.name}
-              </ActionLink>
-              <MutedText as="span" className="text-sm">
-                {item.hint}
-              </MutedText>
-            </div>
-          </TreeItem>
-        ))}
-      </div>
+      <SocialList />
 
       <Divider />
 

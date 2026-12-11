@@ -10,9 +10,9 @@ interface TitleProps {
 }
 
 const SIZE_CLASS: Record<TitleSize, string> = {
-  lg: "text-2xl sm:text-3xl font-bold break-words",
-  md: "text-xl sm:text-2xl font-bold break-words",
-  sm: "text-lg sm:text-xl font-bold break-words",
+  lg: "font-serif text-3xl sm:text-4xl font-semibold tracking-tight leading-tight text-[var(--text-primary)] break-words",
+  md: "font-serif text-2xl sm:text-[2rem] font-semibold tracking-tight leading-snug text-[var(--text-primary)] break-words",
+  sm: "font-serif text-xl sm:text-2xl font-semibold tracking-tight leading-snug text-[var(--text-primary)] break-words",
 };
 
 export function Title({ children, size = "lg", className }: TitleProps) {

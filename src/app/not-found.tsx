@@ -1,16 +1,6 @@
 import type { Metadata } from "next";
-import {
-  Container,
-  Prompt,
-  Cmd,
-  Cursor,
-  Divider,
-  Title,
-  ActionLink,
-  MutedText,
-  StatusLine,
-  TreeItem,
-} from "@/components/ui";
+import Link from "next/link";
+import { Container } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "404",
@@ -19,67 +9,36 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <Container>
-      <div className="mb-6">
-        <ActionLink href="/" variant="subtle">
-          <Cmd>cd ..</Cmd>
-        </ActionLink>
-      </div>
+    <Container className="mx-auto max-w-2xl py-12 text-center sm:py-20">
+      <p className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent)]">
+        Page Not Found
+      </p>
+      <h1 className="mt-4 font-serif text-6xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-7xl">
+        404
+      </h1>
+      <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-[var(--text-secondary)]">
+        你访问的页面不在这里，可能已被移动或链接已过期。
+      </p>
 
-      <header className="mb-6 sm:mb-8">
-        <Title className="mb-1">
-          <Prompt>404</Prompt>
-          <Cursor />
-        </Title>
-        <MutedText className="pl-4 sm:pl-6 text-base sm:text-lg">
-          你访问的页面不在这里，可能换了个目录躲起来了。
-        </MutedText>
-      </header>
-
-      <StatusLine className="mb-4 sm:mb-6">
-        <span className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-amber-500" />
-          NOT FOUND
-        </span>
-        <span className="hidden sm:inline">|</span>
-        <span>exit code: 404</span>
-        <span className="hidden sm:inline">|</span>
-        <span>hint: cd ..</span>
-      </StatusLine>
-
-      <div className="mb-3">
-        <Cmd>ls /</Cmd>
-      </div>
-
-      <div className="space-y-3">
-        <TreeItem>
-          <ActionLink href="/" variant="primary">
-            home
-          </ActionLink>
-        </TreeItem>
-        <TreeItem>
-          <ActionLink href="/now" variant="primary">
-            now
-          </ActionLink>
-        </TreeItem>
-        <TreeItem isLast>
-          <ActionLink href="/links" variant="primary">
-            links
-          </ActionLink>
-        </TreeItem>
-      </div>
-
-      <Divider />
-
-      <div className="mb-3">
-        <Cmd>cat ./help.txt</Cmd>
-      </div>
-      <MutedText className="text-base">
-        如果你确定这个页面应该存在，可能是链接过期了，回到首页再试试。
-      </MutedText>
-
-      <div className="mt-8">
-        <Cursor text="Ready" />
+      <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          href="/"
+          className="inline-flex items-center rounded-full bg-[var(--text-primary)] px-6 py-2.5 text-sm font-medium text-[var(--bg-page)] transition-opacity hover:opacity-90"
+        >
+          返回首页
+        </Link>
+        <Link
+          href="/now"
+          className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+        >
+          查看动态
+        </Link>
+        <Link
+          href="/search"
+          className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+        >
+          站内搜索
+        </Link>
       </div>
     </Container>
   );

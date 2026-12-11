@@ -6,8 +6,8 @@ interface DividerProps {
 
 export function Divider({ className }: DividerProps) {
   return (
-    <div className={cn("text-neutral-300 text-center text-sm tracking-widest py-4", className)}>
-      ────────────────────────
-    </div>
+    <hr
+      className={cn("my-10 border-0 border-t border-[var(--border)]", className)}
+    />
   );
 }

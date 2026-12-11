@@ -69,6 +69,8 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var p=window.location.pathname;if(p==='/admin'||p.indexOf('/admin/')===0||p==='/install'){document.documentElement.classList.remove('dark');return;}var t=localStorage.getItem('memoir-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -78,11 +80,17 @@ export default async function RootLayout({
   const siteConfig = installed ? await getSiteConfig() : getDefaultSiteConfig();
 
   return (
-    <html lang="zh-CN" className="overflow-x-hidden">
-      <body
-        className="antialiased min-h-screen bg-neutral-50 text-neutral-900 overflow-x-hidden"
-      >
-        <RootLayoutShell siteName={siteConfig.name}>{children}</RootLayoutShell>
+    <html lang="zh-CN" className="overflow-x-clip" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="antialiased min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] overflow-x-clip">
+        <RootLayoutShell
+          siteName={siteConfig.name}
+          siteTagline={siteConfig.tagline}
+        >
+          {children}
+        </RootLayoutShell>
       </body>
     </html>
   );

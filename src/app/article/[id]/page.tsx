@@ -1,20 +1,10 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import type { Metadata } from "next";
 import CommentSection from "@/components/CommentSection";
 import MarkdownView from "@/components/MarkdownView";
 import { extractFirstMarkdownImageUrl } from "@/lib/markdown-image";
-import {
-  Container,
-  Prompt,
-  Cmd,
-  Cursor,
-  TreeItem,
-  Divider,
-  Meta,
-  Title,
-  ActionLink,
-  MutedText,
-} from "@/components/ui";
+import { Container, Divider } from "@/components/ui";
 import {
   getPublicArticleDetail,
   getPublicArticleRecord,
@@ -140,116 +130,115 @@ export default async function ArticleDetail({ params }: PageParams) {
   };
 
   return (
-    <Container>
+    <Container className="max-w-3xl">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="mb-6">
-        <ActionLink href="/" variant="subtle">
-          <Cmd>cd ..</Cmd>
-        </ActionLink>
-      </div>
-
       <article>
-        <header className="mb-6 sm:mb-8">
-          <Title size="md" className="mb-3 sm:mb-4">
-            <Prompt>{article.title}</Prompt>
-            <Cursor />
-          </Title>
+        <header className="mb-10 border-b border-[var(--border)] pb-8">
+          {article.category ? (
+            <div className="mb-3">
+              <span className="inline-flex items-center rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent)]">
+                {article.category}
+              </span>
+            </div>
+          ) : null}
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-base">
-            <Meta label="@">{article.authorName}</Meta>
-            <Meta label="#">{article.category || "未分类"}</Meta>
-            <Meta label="">
-              {article.publishedAt
-                ? new Date(article.publishedAt).toLocaleDateString("zh-CN")
-                : "草稿"}
-            </Meta>
-            <Meta label="">约 {readingTime} 分钟</Meta>
+          <h1 className="font-serif text-3xl font-semibold tracking-tight leading-snug text-[var(--text-primary)] sm:text-[2.25rem] sm:leading-tight">
+            {article.title}
+          </h1>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="font-medium text-[var(--text-secondary)]">
+                {article.authorName}
+              </span>
+              <span aria-hidden="true">·</span>
+              <time className="font-mono text-xs sm:text-sm tabular-nums">
+                {article.publishedAt
+                  ? new Date(article.publishedAt).toLocaleDateString("zh-CN", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })
+                  : "草稿"}
+              </time>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-xs sm:text-sm">
+                约 {readingTime} 分钟阅读
+              </span>
+            </div>
+
+            <Link
+              href="/"
+              className="text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--accent)] sm:text-sm"
+            >
+              ← 返回列表
+            </Link>
           </div>
         </header>
 
         <MarkdownView content={article.content} variant="article" />
       </article>
 
-      <section className="mt-8">
-        <div className="mb-3">
-          <Cmd>ls -lt ./articles</Cmd>
-        </div>
-        <div className="space-y-2">
-          <TreeItem>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <Meta label="[prev]">上一篇</Meta>
-              {article.previousArticle ? (
-                <>
-                  <ActionLink
-                    href={`/article/${article.previousArticle.id}`}
-                    variant="primary"
-                  >
-                    {article.previousArticle.title}
-                  </ActionLink>
-                  {article.previousArticle.publishedAt && (
-                    <Meta label="@">
-                      {new Date(article.previousArticle.publishedAt).toLocaleDateString(
-                        "zh-CN"
-                      )}
-                    </Meta>
-                  )}
-                </>
-              ) : (
-                <MutedText as="span" className="text-neutral-300">
-                  (none)
-                </MutedText>
-              )}
-            </div>
-          </TreeItem>
+      {/* Previous / Next Navigation Cards */}
+      {(article.previousArticle || article.nextArticle) && (
+        <nav
+          aria-label="文章上下篇导航"
+          className="mt-14 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2"
+        >
+          {article.previousArticle ? (
+            <Link
+              href={`/article/${article.previousArticle.id}`}
+              className="glass-panel glass-panel-hover group flex flex-col justify-between rounded-2xl p-4"
+            >
+              <span className="font-mono text-xs text-[var(--text-muted)]">
+                ← 上一篇
+              </span>
+              <span className="mt-2 font-serif text-base font-medium text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)] line-clamp-2">
+                {article.previousArticle.title}
+              </span>
+              {article.previousArticle.publishedAt ? (
+                <time className="mt-2 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  {new Date(article.previousArticle.publishedAt).toLocaleDateString("zh-CN")}
+                </time>
+              ) : null}
+            </Link>
+          ) : (
+            <div className="hidden sm:block" />
+          )}
 
-          <TreeItem isLast>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <Meta label="[next]">下一篇</Meta>
-              {article.nextArticle ? (
-                <>
-                  <ActionLink
-                    href={`/article/${article.nextArticle.id}`}
-                    variant="primary"
-                  >
-                    {article.nextArticle.title}
-                  </ActionLink>
-                  {article.nextArticle.publishedAt && (
-                    <Meta label="@">
-                      {new Date(article.nextArticle.publishedAt).toLocaleDateString(
-                        "zh-CN"
-                      )}
-                    </Meta>
-                  )}
-                </>
-              ) : (
-                <MutedText as="span" className="text-neutral-300">
-                  (none)
-                </MutedText>
-              )}
-            </div>
-          </TreeItem>
-        </div>
-      </section>
+          {article.nextArticle ? (
+            <Link
+              href={`/article/${article.nextArticle.id}`}
+              className="glass-panel glass-panel-hover group flex flex-col justify-between rounded-2xl p-4 text-left sm:text-right"
+            >
+              <span className="font-mono text-xs text-[var(--text-muted)]">
+                下一篇 →
+              </span>
+              <span className="mt-2 font-serif text-base font-medium text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)] line-clamp-2">
+                {article.nextArticle.title}
+              </span>
+              {article.nextArticle.publishedAt ? (
+                <time className="mt-2 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  {new Date(article.nextArticle.publishedAt).toLocaleDateString("zh-CN")}
+                </time>
+              ) : null}
+            </Link>
+          ) : null}
+        </nav>
+      )}
 
-      <Divider />
+      <Divider className="my-12" />
 
-      <section>
-        <div className="mb-4">
-          <Cmd>cat ./comments</Cmd>
-        </div>
+      <section aria-label="文章评论">
         <CommentSection
           target={{ type: "article", id: articleId }}
           initialComments={article.comments}
         />
       </section>
-
-      <div className="mt-8">
-        <Cursor text="EOF" />
-      </div>
     </Container>
   );
 }

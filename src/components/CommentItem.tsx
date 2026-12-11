@@ -46,7 +46,7 @@ export default function CommentItem({
 
   const avatarElement = <Avatar email={email} name={authorName} size={36} />;
   const nameElement = (
-    <span className={`font-medium ${validWebsite ? "text-neutral-800 hover:text-blue-600 hover:underline" : "text-neutral-800"}`}>
+    <span className={`font-medium text-sm sm:text-base ${validWebsite ? "text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline" : "text-[var(--text-primary)]"}`}>
       {authorName}
     </span>
   );
@@ -71,7 +71,7 @@ export default function CommentItem({
             ) : (
               nameElement
             )}
-            <MutedText as="span" className="text-neutral-400 text-sm">
+            <MutedText as="span" className="font-mono text-xs text-[var(--text-muted)]">
               {new Date(comment.created_at).toLocaleString("zh-CN")}
             </MutedText>
           </div>
@@ -119,7 +119,7 @@ export default function CommentItem({
         flatReplies.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 
         return (
-          <div className="mt-3 border-l-2 border-neutral-100 pl-2 sm:pl-3 space-y-3">
+          <div className="mt-4 border-l-2 border-[var(--border)] pl-3 sm:pl-4 space-y-4">
             {flatReplies.map((reply) => {
               const replyAuthorName = getCommentAuthorName(reply);
               const replyEmail = reply.author?.email || reply.guest_email;
@@ -129,7 +129,7 @@ export default function CommentItem({
               const replyAvatarElement = <Avatar email={replyEmail} name={replyAuthorName} size={36} />;
               const replyNameElement = (
                 <span
-                  className={`font-medium ${replyWebsite ? "text-neutral-800 hover:text-blue-600 hover:underline" : "text-neutral-800"}`}
+                  className={`font-medium text-sm sm:text-base ${replyWebsite ? "text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline" : "text-[var(--text-primary)]"}`}
                 >
                   {replyAuthorName}
                 </span>
@@ -155,7 +155,7 @@ export default function CommentItem({
                         ) : (
                           replyNameElement
                         )}
-                        <MutedText as="span" className="text-neutral-400 text-sm">
+                        <MutedText as="span" className="font-mono text-xs text-[var(--text-muted)]">
                           {new Date(reply.created_at).toLocaleString("zh-CN")}
                         </MutedText>
                       </div>

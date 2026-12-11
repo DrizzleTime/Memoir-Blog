@@ -4,6 +4,8 @@ const devUploadsOrigin = process.env.DEV_UPLOADS_ORIGIN?.replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  compress: true,
+  poweredByHeader: false,
   outputFileTracingExcludes: {
     "/*": ["./data/**/*"],
   },

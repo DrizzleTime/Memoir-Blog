@@ -8,7 +8,12 @@ interface ContainerProps {
 
 export function Container({ children, className }: ContainerProps) {
   return (
-    <div className={cn("memoir-site font-mono text-neutral-800 w-full overflow-x-hidden", className)}>
+    <div
+      className={cn(
+        "memoir-site font-sans text-[var(--text-primary)] w-full overflow-x-hidden",
+        className
+      )}
+    >
       {children}
     </div>
   );

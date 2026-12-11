@@ -1,17 +1,6 @@
 import type { Metadata } from "next";
-import {
-  Container,
-  Prompt,
-  Cmd,
-  Cursor,
-  Divider,
-  Title,
-  ActionLink,
-  MutedText,
-  StatusLine,
-  TreeItem,
-  Input,
-} from "@/components/ui";
+import Link from "next/link";
+import { Container, Divider, Input, MutedText } from "@/components/ui";
 import { getPublicSearchPageData } from "@/lib/public-content";
 import { ensureInstalled } from "@/lib/install-guard";
 
@@ -57,40 +46,7 @@ export default async function SearchPage({
   const hasQuery = query.length > 0;
 
   return (
-    <Container>
-      <div className="mb-6">
-        <ActionLink href="/" variant="subtle">
-          <Cmd>cd ..</Cmd>
-        </ActionLink>
-      </div>
-
-      <header className="mb-6 sm:mb-8">
-        <Title className="mb-1">
-          <Prompt>Search</Prompt>
-          <Cursor />
-        </Title>
-        <MutedText className="pl-4 sm:pl-6 text-base sm:text-lg">
-          搜索文章标题和内容
-        </MutedText>
-      </header>
-
-      <StatusLine className="mb-4 sm:mb-6">
-        <span className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          SEARCH
-        </span>
-        <span className="hidden sm:inline">|</span>
-        <span>{hasQuery ? `关键词: ${query}` : "输入关键词后回车"}</span>
-        <span className="hidden sm:inline">|</span>
-        <span>{hasQuery ? `${total} 条结果` : "title + content"}</span>
-      </StatusLine>
-
-      <div className="mb-3">
-        <Cmd>
-          {hasQuery ? `grep -R "${query}" ./articles` : "grep -R <keyword> ./articles"}
-        </Cmd>
-      </div>
-
+    <Container className="max-w-3xl">
       <form
         action="/search"
         method="get"
@@ -100,112 +56,113 @@ export default async function SearchPage({
           type="search"
           name="q"
           defaultValue={query}
-          placeholder="输入关键词"
+          placeholder="搜索文章标题或正文关键词..."
           aria-label="搜索关键词"
           autoComplete="off"
-          className="w-full rounded-none border-neutral-300 bg-transparent font-mono shadow-none sm:flex-1"
+          className="w-full rounded-xl py-3 sm:flex-1"
         />
         <button
           type="submit"
-          className="cursor-pointer text-left text-neutral-600 transition-colors hover:text-sky-700 focus-visible:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+          className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-[var(--text-primary)] px-6 py-3 text-sm font-medium text-[var(--bg-page)] transition-opacity hover:opacity-90"
         >
-          [search]
+          搜索
         </button>
       </form>
 
+      {hasQuery ? (
+        <p className="mb-6 font-mono text-xs text-[var(--text-muted)]">
+          共 {total} 条关于「{query}」的结果
+        </p>
+      ) : null}
+
       {!hasQuery ? (
-        <MutedText className="py-4">输入关键词后按回车开始搜索。</MutedText>
+        <MutedText className="py-10 text-center text-sm text-[var(--text-muted)]">
+          输入关键词并回车，即可在全站文章中查找相关内容。
+        </MutedText>
       ) : articles.length === 0 ? (
-        <MutedText className="py-4">(empty)</MutedText>
+        <MutedText className="py-10 text-center text-base">
+          未找到与「{query}」相关的文章。
+        </MutedText>
       ) : (
         <ul className="space-y-4" aria-label="搜索结果">
-          {articles.map((article, index) => {
-            const isLast = index === articles.length - 1;
-
-            return (
-              <li key={article.id} className="memoir-interactive-row list-none">
-                <TreeItem isLast={isLast}>
-                  <div className="space-y-1">
-                    <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-                      <MutedText
-                        as="span"
-                        className="text-sm tabular-nums sm:min-w-[96px] sm:text-base"
-                      >
-                        {new Date(article.displayAt).toLocaleDateString("zh-CN")}
-                      </MutedText>
-                      <ActionLink href={`/article/${article.id}`} variant="primary">
-                        {article.title}
-                      </ActionLink>
-                    </div>
-                    {article.excerpt ? (
-                      <MutedText className="text-sm leading-6 sm:text-base">
-                        {article.excerpt}
-                      </MutedText>
-                    ) : null}
-                  </div>
-                </TreeItem>
-              </li>
-            );
-          })}
+          {articles.map((article) => (
+            <li key={article.id} className="list-none">
+              <Link
+                href={`/article/${article.id}`}
+                className="glass-panel glass-panel-hover group block rounded-2xl p-5"
+              >
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                  <h2 className="font-serif text-lg font-semibold text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)]">
+                    {article.title}
+                  </h2>
+                  <time className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                    {new Date(article.displayAt).toLocaleDateString("zh-CN")}
+                  </time>
+                </div>
+                {article.excerpt ? (
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] line-clamp-3">
+                    {article.excerpt}
+                  </p>
+                ) : null}
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
 
       {hasQuery ? (
         <>
-          <Divider />
+          <Divider className="my-12" />
 
           <nav
-            className="flex items-center justify-center gap-6"
+            className="flex items-center justify-between gap-4"
             aria-label="搜索结果分页"
           >
             {currentPage > 1 ? (
-              <ActionLink
+              <Link
                 href={buildSearchHref(query, currentPage - 1)}
-                variant="muted"
                 aria-label="上一页"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
-                [prev]
-              </ActionLink>
+                ← 上一页
+              </Link>
             ) : (
-              <MutedText
-                as="span"
-                className="text-neutral-300"
+              <span
                 aria-disabled="true"
                 aria-label="上一页，不可用"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-4 py-2 text-sm text-[var(--text-muted)] opacity-45 select-none"
               >
-                [prev]
-              </MutedText>
+                ← 上一页
+              </span>
             )}
 
-            <MutedText as="span" aria-current="page">
-              {currentPage}
-            </MutedText>
+            <span
+              aria-current="page"
+              className="font-mono text-xs text-[var(--text-muted)]"
+            >
+              第 {currentPage} 页
+            </span>
 
             {hasMore ? (
-              <ActionLink
+              <Link
                 href={buildSearchHref(query, currentPage + 1)}
-                variant="muted"
                 aria-label="下一页"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
-                [next]
-              </ActionLink>
+                下一页 →
+              </Link>
             ) : (
-              <MutedText
-                as="span"
-                className="text-neutral-300"
+              <span
                 aria-disabled="true"
                 aria-label="下一页，不可用"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-4 py-2 text-sm text-[var(--text-muted)] opacity-45 select-none"
               >
-                [next]
-              </MutedText>
+                下一页 →
+              </span>
             )}
           </nav>
         </>
       ) : null}
-
-      <div className="mt-8">
-        <Cursor text="Ready" />
-      </div>
     </Container>
   );
 }

@@ -18,7 +18,7 @@ export function MutedText<T extends MutedTag = "p">({
   const Component = as ?? "p";
 
   return (
-    <Component className={cn("text-neutral-500", className)} {...props}>
+    <Component className={cn("text-[var(--text-secondary)]", className)} {...props}>
       {children}
     </Component>
   );

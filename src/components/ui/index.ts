@@ -20,6 +20,7 @@ export { Button } from "./form/Button";
 export { FormRow } from "./form/FormRow";
 export { FormError } from "./form/FormError";
 
+export { PageHeader } from "./layout/PageHeader";
 export { PageMain } from "./layout/PageMain";
 export { PageFooter } from "./layout/PageFooter";
 export { TopLoadingBar } from "./TopLoadingBar";

@@ -93,8 +93,8 @@ export default function CommentForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       {isLoggedIn ? (
-        <div className="text-base text-neutral-500">
-          以 <span className="font-medium text-neutral-700">{user.nickname || user.username}</span> 的身份评论
+        <div className="text-sm text-[var(--text-secondary)]">
+          以 <span className="font-medium text-[var(--text-primary)]">{user.nickname || user.username}</span> 的身份评论
         </div>
       ) : (
         <FormRow>

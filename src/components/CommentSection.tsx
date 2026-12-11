@@ -87,6 +87,7 @@ export default function CommentSection({
             variant="link"
             type="button"
             disabled={isLoading}
+            className="text-xs leading-5"
           >
             {isLoading
               ? "加载评论中..."
@@ -100,20 +101,20 @@ export default function CommentSection({
       )}
 
       {isExpanded && (
-        <div className={collapsible ? "mt-3 border-l-2 border-neutral-100 pl-4" : ""}>
+        <div className={collapsible ? "mt-4 border-l-2 border-[var(--border)] pl-4" : ""}>
           <CommentForm
             target={target}
             parentId={null}
             onSuccess={handleSuccess}
           />
 
-          <div className="mt-6">
+          <div className="mt-8">
             {comments.length === 0 ? (
-              <MutedText className="text-base py-4 text-neutral-400">
-                暂无评论，来抢沙发吧
+              <MutedText className="py-4 text-sm text-[var(--text-muted)]">
+                暂无评论，来留下第一条想法吧。
               </MutedText>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-4">
                 {comments.map((comment) => (
                   <CommentItem
                     key={comment.id}

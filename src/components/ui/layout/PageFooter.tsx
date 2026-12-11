@@ -8,8 +8,15 @@ interface PageFooterProps {
 
 export function PageFooter({ children, className }: PageFooterProps) {
   return (
-    <footer className={cn("text-center text-sm text-neutral-500 py-6", className)}>
-      {children}
+    <footer
+      className={cn(
+        "mt-14 border-t border-[var(--border)] text-sm text-[var(--text-muted)] lg:hidden",
+        className
+      )}
+    >
+      <div className="flex flex-col items-center justify-between gap-3 px-5 py-7 sm:flex-row sm:px-8">
+        {children}
+      </div>
     </footer>
   );
 }

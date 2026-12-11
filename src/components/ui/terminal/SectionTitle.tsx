@@ -9,12 +9,17 @@ interface SectionTitleProps {
 
 export function SectionTitle({
   children,
-  prefix = "❯",
+  prefix,
   className,
 }: SectionTitleProps) {
   return (
-    <h2 className={cn("text-lg font-bold mb-4 text-neutral-800", className)}>
-      {prefix ? <span className="text-emerald-600 mr-2">{prefix}</span> : null}
+    <h2
+      className={cn(
+        "font-serif text-xl font-semibold tracking-tight text-[var(--text-primary)] mb-5",
+        className
+      )}
+    >
+      {prefix ? <span className="text-[var(--accent)] mr-2">{prefix}</span> : null}
       {children}
     </h2>
   );

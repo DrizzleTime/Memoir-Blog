@@ -99,12 +99,12 @@ export default function LinkPreviewCard({
       target="_blank"
       rel="noopener noreferrer nofollow"
       className={cn(
-        "memoir-link-preview not-prose my-4 block rounded-lg border border-neutral-200 bg-white overflow-hidden transition-colors hover:bg-neutral-50 no-underline hover:no-underline",
+        "memoir-link-preview not-prose my-5 block rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] overflow-hidden transition-all hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-card)] no-underline hover:no-underline",
         className
       )}
     >
       <div className="flex items-stretch">
-        <div className="relative w-36 shrink-0 min-h-24 bg-neutral-100 flex items-center justify-center overflow-hidden">
+        <div className="relative w-32 sm:w-40 shrink-0 min-h-24 bg-[var(--bg-subtle)] flex items-center justify-center overflow-hidden">
           {canShowImage ? (
             <RawImg
               src={preview?.image || ""}
@@ -120,31 +120,31 @@ export default function LinkPreviewCard({
               onError={() => setFaviconFailed(true)}
             />
           ) : (
-            <span className="text-neutral-400 text-sm">{hostname}</span>
+            <span className="text-[var(--text-muted)] text-xs font-mono px-2 truncate">{hostname}</span>
           )}
         </div>
 
-        <div className="min-w-0 flex-1 p-3">
-          <div className="text-sm font-medium text-neutral-900 line-clamp-2">
+        <div className="min-w-0 flex-1 p-3.5 sm:p-4">
+          <div className="text-sm font-medium text-[var(--text-primary)] line-clamp-2">
             {title}
           </div>
 
           {description ? (
-            <div className="mt-1 text-xs text-neutral-500 line-clamp-2">
+            <div className="mt-1 text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
               {description}
             </div>
           ) : null}
 
-          <div className="mt-2 flex items-center gap-2 text-xs text-neutral-400">
+          <div className="mt-2.5 flex items-center gap-2 text-xs text-[var(--text-muted)]">
             {canShowFavicon ? (
               <RawImg
                 src={preview?.favicon || ""}
                 alt={siteName}
-                className="h-4 w-4 object-contain"
+                className="h-3.5 w-3.5 object-contain"
                 onError={() => setFaviconFailed(true)}
               />
             ) : null}
-            <span className="truncate">{siteName}</span>
+            <span className="truncate font-mono">{siteName}</span>
           </div>
         </div>
       </div>

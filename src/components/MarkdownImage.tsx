@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import type { ImgHTMLAttributes } from "react";
-import ImageLightbox from "./ImageLightbox";
+import dynamic from "next/dynamic";
 import { RawImg } from "@/components/ui";
 import { cn } from "@/lib/cn";
+
+const ImageLightbox = dynamic(() => import("./ImageLightbox"), { ssr: false });
 
 interface MarkdownImageProps
   extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt"> {
@@ -38,12 +40,14 @@ export default function MarkdownImage({
           setIsOpen(true);
         }}
       />
-      <ImageLightbox
-        images={[{ src: normalizedSrc, alt }]}
-        initialIndex={0}
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-      />
+      {isOpen ? (
+        <ImageLightbox
+          images={[{ src: normalizedSrc, alt }]}
+          initialIndex={0}
+          isOpen={isOpen}
+          onClose={() => setIsOpen(false)}
+        />
+      ) : null}
     </>
   );
 }

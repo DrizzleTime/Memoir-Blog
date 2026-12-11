@@ -1,6 +1,5 @@
 "use client";
 
-import { Meta } from "@/components/ui";
 import MarkdownView from "@/components/MarkdownView";
 import CommentSection from "@/components/CommentSection";
 
@@ -13,26 +12,7 @@ interface Memo {
 
 interface MemoItemProps {
   memo: Memo;
-}
-
-function formatDate(date: Date | string): string {
-  const d = new Date(date);
-  const now = new Date();
-  const diff = now.getTime() - d.getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  const minutes = Math.floor(diff / (1000 * 60));
-
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes} 分钟前`;
-  if (hours < 24) return `${hours} 小时前`;
-  if (days < 7) return `${days} 天前`;
-
-  return d.toLocaleDateString("zh-CN", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  isLastInDay?: boolean;
 }
 
 function formatTime(date: Date | string): string {
@@ -40,29 +20,59 @@ function formatTime(date: Date | string): string {
   return d.toLocaleTimeString("zh-CN", {
     hour: "2-digit",
     minute: "2-digit",
+    hour12: false,
   });
 }
 
-export default function MemoItem({ memo }: MemoItemProps) {
+export default function MemoItem({ memo, isLastInDay = false }: MemoItemProps) {
   return (
-    <article id={`memo-${memo.id}`} className="memoir-interactive-row group relative">
-      <div className="absolute left-0 top-0 bottom-0 w-px bg-neutral-200 group-last:bg-transparent" />
-      <div className="absolute left-0 top-2 w-2 h-2 -translate-x-[3.5px] rounded-full bg-neutral-300 group-hover:bg-emerald-500 transition-colors" />
+    <article id={`memo-${memo.id}`} className="group relative flex gap-3.5 sm:gap-4">
+      {/* Timeline icon & vertical connector */}
+      <div className="relative flex w-7 shrink-0 flex-col items-center pt-1.5">
+        <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-page)] text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent)]">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+        </span>
+        {!isLastInDay ? (
+          <span
+            aria-hidden="true"
+            className="mt-1 w-px flex-1 bg-[var(--border)]"
+          />
+        ) : null}
+      </div>
 
-      <div className="pl-6">
-        <div className="flex items-center gap-3 mb-2">
-          <Meta label="">{formatDate(memo.createdAt)}</Meta>
-          <span className="text-neutral-300 text-sm">{formatTime(memo.createdAt)}</span>
+      {/* Chat-bubble style content */}
+      <div className={isLastInDay ? "min-w-0 flex-1 pb-2" : "min-w-0 flex-1 pb-6"}>
+        <div className="inline-block max-w-full rounded-2xl rounded-tl-md border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-3 transition-colors group-hover:border-[var(--border-strong)]">
+          <MarkdownView
+            content={memo.content}
+            variant="memo"
+            className="[&>p:first-child]:mt-0 [&>p:last-child]:mb-0"
+          />
         </div>
 
-        <MarkdownView content={memo.content} variant="memo" />
-
-        <div className="mt-3">
-          <CommentSection
-            target={{ type: "memo", id: memo.id }}
-            initialCount={memo.commentCount}
-            collapsible
-          />
+        <div className="mt-1.5 flex flex-wrap items-start gap-x-3 gap-y-1 pl-1">
+          <time className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] leading-5">
+            {formatTime(memo.createdAt)}
+          </time>
+          <div className="min-w-0 flex-1">
+            <CommentSection
+              target={{ type: "memo", id: memo.id }}
+              initialCount={memo.commentCount}
+              collapsible
+            />
+          </div>
         </div>
       </div>
     </article>

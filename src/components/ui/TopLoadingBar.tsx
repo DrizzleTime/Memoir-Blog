@@ -73,7 +73,7 @@ export function TopLoadingBar() {
   return (
     <div className="fixed top-0 left-0 right-0 z-[9999] h-[2px] pointer-events-none">
       <div
-        className="h-full bg-emerald-500 transition-all duration-200 ease-out"
+        className="h-full bg-[var(--accent)] transition-all duration-200 ease-out"
         style={{
           width: loading ? `${progress}%` : "100%",
           opacity: loading ? 1 : 0,

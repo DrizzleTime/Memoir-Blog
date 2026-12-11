@@ -10,10 +10,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary:
-    "px-4 py-1.5 bg-neutral-800 text-white rounded hover:bg-neutral-700",
+    "cursor-pointer px-4 py-2 rounded-lg bg-[var(--text-primary)] text-[var(--bg-page)] font-medium hover:opacity-90",
   secondary:
-    "px-4 py-1.5 border border-neutral-200 rounded hover:bg-neutral-50",
-  link: "p-0 text-sm text-neutral-400 hover:text-sky-600",
+    "cursor-pointer px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
+  link: "cursor-pointer p-0 text-sm text-[var(--text-muted)] hover:text-[var(--accent)]",
 };
 
 export function Button({
@@ -21,6 +21,6 @@ export function Button({
   className,
   ...props
 }: ButtonProps) {
-  const base = `text-base transition-colors disabled:opacity-50 ${VARIANT_CLASS[variant]}`;
+  const base = `text-sm transition-all disabled:opacity-50 ${VARIANT_CLASS[variant]}`;
   return <button className={cn(base, className)} {...props} />;
 }

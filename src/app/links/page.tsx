@@ -1,17 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Container,
-  Prompt,
-  Cmd,
-  Cursor,
-  Divider,
-  Title,
-  ActionLink,
-  MutedText,
-  StatusLine,
-  TreeItem,
-  RawImg,
-} from "@/components/ui";
+import { Container, Divider, MutedText, RawImg } from "@/components/ui";
 import { getPublicLinksPageData } from "@/lib/public-content";
 import { getSiteConfig } from "@/lib/site";
 import { ensureInstalled } from "@/lib/install-guard";
@@ -27,12 +15,20 @@ export const metadata: Metadata = {
   },
 };
 
+function getHostname(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 function LinkAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
   const initial = name ? name[0].toUpperCase() : "?";
 
   if (!avatarUrl) {
     return (
-      <span className="shrink-0 w-8 h-8 rounded-full bg-neutral-200 text-neutral-500 flex items-center justify-center text-sm font-bold">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] font-serif text-base font-semibold text-[var(--text-secondary)]">
         {initial}
       </span>
     );
@@ -42,38 +38,46 @@ function LinkAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string | nu
     <RawImg
       src={avatarUrl}
       alt={name}
-      className="shrink-0 w-8 h-8 rounded-full border border-neutral-200 bg-neutral-100 object-cover"
+      className="h-11 w-11 shrink-0 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] object-cover"
       loading="lazy"
       decoding="async"
     />
   );
 }
 
-function LinkList({
+function LinkGrid({
   items,
 }: {
   items: Awaited<ReturnType<typeof getPublicLinksPageData>>["friends"];
 }) {
   return (
-    <div className="space-y-3">
-      {items.map((item, index) => (
-        <TreeItem
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => (
+        <a
           key={item.id}
-          isLast={index === items.length - 1}
-          className="memoir-interactive-row"
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="glass-panel glass-panel-hover group flex items-center gap-3.5 rounded-2xl p-4"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <LinkAvatar name={item.name} avatarUrl={item.avatarUrl} />
-            <ActionLink
-              href={item.url}
-              variant="primary"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {item.name}
-            </ActionLink>
+          <LinkAvatar name={item.name} avatarUrl={item.avatarUrl} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-medium text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)]">
+                {item.name}
+              </span>
+              <span
+                aria-hidden="true"
+                className="shrink-0 text-xs text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+              >
+                ↗
+              </span>
+            </div>
+            <p className="mt-0.5 truncate font-mono text-xs text-[var(--text-muted)]">
+              {getHostname(item.url)}
+            </p>
           </div>
-        </TreeItem>
+        </a>
       ))}
     </div>
   );
@@ -89,68 +93,45 @@ export default async function LinksPage() {
 
   return (
     <Container>
-      <div className="mb-6">
-        <ActionLink href="/" variant="subtle">
-          <Cmd>cd ..</Cmd>
-        </ActionLink>
-      </div>
+      <section className="mb-12">
+        <h2 className="mb-5 font-serif text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          朋友们
+        </h2>
+        {friends.length > 0 ? (
+          <LinkGrid items={friends} />
+        ) : (
+          <MutedText className="text-sm">暂无友链。</MutedText>
+        )}
+      </section>
 
-      <header className="mb-6 sm:mb-8">
-        <Title className="mb-1">
-          <Prompt>友情链接</Prompt>
-          <Cursor />
-        </Title>
-        <MutedText className="pl-4 sm:pl-6 text-base sm:text-lg">
-          一些朋友的链接
-        </MutedText>
-      </header>
-
-      <StatusLine className="mb-4 sm:mb-6">
-        <span className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          LINKS
-        </span>
-        <span className="hidden sm:inline">|</span>
-        <span>{friends.length} 个友链</span>
-        <span className="hidden sm:inline">|</span>
-        <span>{communities.length} 个组织</span>
-      </StatusLine>
-
-      <div className="mb-3">
-        <Cmd>ls ./friends</Cmd>
-      </div>
-      {friends.length > 0 ? (
-        <LinkList items={friends} />
-      ) : (
-        <MutedText className="text-base">暂无友链</MutedText>
-      )}
+      <section className="mb-12">
+        <h2 className="mb-5 font-serif text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          组织与社区
+        </h2>
+        {communities.length > 0 ? (
+          <LinkGrid items={communities} />
+        ) : (
+          <MutedText className="text-sm">暂无组织链接。</MutedText>
+        )}
+      </section>
 
       <Divider />
 
-      <div className="mb-3">
-        <Cmd>ls ./communities</Cmd>
-      </div>
-      {communities.length > 0 ? (
-        <LinkList items={communities} />
-      ) : (
-        <MutedText className="text-base">暂无组织链接</MutedText>
-      )}
-
-      <Divider />
-
-      <div className="mb-3">
-        <Cmd>cat ./apply.txt</Cmd>
-      </div>
-      <MutedText className="text-base">
-        申请友链请发送至{" "}
-        <ActionLink href={`mailto:${siteConfig.contactEmail}`} variant="primary">
-          {siteConfig.contactEmail}
-        </ActionLink>
-      </MutedText>
-
-      <div className="mt-8">
-        <Cursor text="Ready" />
-      </div>
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-6">
+        <h3 className="font-serif text-base font-semibold text-[var(--text-primary)]">
+          交换友链
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+          如果你也喜欢写作与记录，欢迎发送站点名称、链接与头像地址至{" "}
+          <a
+            href={`mailto:${siteConfig.contactEmail}`}
+            className="font-mono text-[var(--accent)] underline underline-offset-4 hover:text-[var(--accent-hover)]"
+          >
+            {siteConfig.contactEmail}
+          </a>
+          。
+        </p>
+      </section>
     </Container>
   );
 }

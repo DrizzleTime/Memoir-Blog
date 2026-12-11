@@ -1,17 +1,6 @@
 import type { Metadata } from "next";
-import {
-  ActionLink,
-  Cmd,
-  Container,
-  Cursor,
-  Divider,
-  MutedText,
-  Prompt,
-  RawImg,
-  StatusLine,
-  Title,
-  TreeItem,
-} from "@/components/ui";
+import Link from "next/link";
+import { Container, MutedText, RawImg } from "@/components/ui";
 import { getPublicAlbumsPageData } from "@/lib/public-content";
 import { ensureInstalled } from "@/lib/install-guard";
 
@@ -30,78 +19,57 @@ export default async function AlbumsPage() {
 
   return (
     <Container>
-      <div className="mb-6">
-        <ActionLink href="/" variant="subtle">
-          <Cmd>cd ..</Cmd>
-        </ActionLink>
-      </div>
-
-      <header className="mb-6 sm:mb-8">
-        <Title className="mb-1">
-          <Prompt>相册</Prompt>
-          <Cursor />
-        </Title>
-        <MutedText className="pl-4 sm:pl-6 text-base sm:text-lg">
-          一些图片记录
-        </MutedText>
-      </header>
-
-      <StatusLine className="mb-4 sm:mb-6">
-        <span className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          ALBUMS
-        </span>
-        <span className="hidden sm:inline">|</span>
-        <span>{albums.length} 个公开相册</span>
-      </StatusLine>
-
-      <div className="mb-3">
-        <Cmd>ls ./albums</Cmd>
-      </div>
-
       {albums.length > 0 ? (
-        <ul className="space-y-4" aria-label="相册列表">
-          {albums.map((album, index) => (
-            <li key={album.id} className="memoir-interactive-row list-none">
-              <TreeItem isLast={index === albums.length - 1}>
-                <div className="flex gap-3 min-w-0">
+        <ul
+          className="grid grid-cols-1 gap-6 sm:grid-cols-2"
+          aria-label="相册列表"
+        >
+          {albums.map((album) => (
+            <li key={album.id} className="list-none">
+              <Link
+                href={`/albums/${album.id}`}
+                className="memoir-image-link glass-panel group flex h-full flex-col overflow-hidden rounded-2xl"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--bg-subtle)]">
                   {album.coverImage ? (
                     <RawImg
                       src={album.coverImage}
                       alt={album.title}
-                      className="h-16 w-24 shrink-0 rounded-md border border-neutral-200 object-cover"
+                      className="h-full w-full object-cover"
                       loading="lazy"
                     />
-                  ) : null}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-                      <MutedText as="span" className="text-sm tabular-nums sm:min-w-[96px] sm:text-base">
-                        {new Date(album.createdAt).toLocaleDateString("zh-CN")}
-                      </MutedText>
-                      <ActionLink href={`/albums/${album.id}`} variant="primary">
-                        {album.title}
-                      </ActionLink>
-                      <MutedText as="span" className="text-sm">
-                        {album.imageCount} 张
-                      </MutedText>
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center font-mono text-xs text-[var(--text-muted)]">
+                      NO COVER
                     </div>
-                    {album.description ? (
-                      <MutedText className="mt-1 line-clamp-2 text-sm leading-6">
-                        {album.description}
-                      </MutedText>
-                    ) : null}
-                  </div>
+                  )}
+                  <span className="absolute right-3 bottom-3 rounded-full bg-black/60 px-2.5 py-0.5 font-mono text-xs text-white backdrop-blur-sm">
+                    {album.imageCount} 张
+                  </span>
                 </div>
-              </TreeItem>
+
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="font-serif text-lg font-semibold text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)] sm:text-xl">
+                      {album.title}
+                    </h2>
+                    <time className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                      {new Date(album.createdAt).toLocaleDateString("zh-CN")}
+                    </time>
+                  </div>
+                  {album.description ? (
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {album.description}
+                    </p>
+                  ) : null}
+                </div>
+              </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <MutedText className="text-base">暂无公开相册</MutedText>
+        <MutedText className="py-12 text-center text-base">暂无公开相册。</MutedText>
       )}
-
-      <Divider />
-      <Cursor text="Ready" />
     </Container>
   );
 }

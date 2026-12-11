@@ -9,8 +9,8 @@ interface MetaProps {
 
 export function Meta({ label, children, className }: MetaProps) {
   return (
-    <span className={cn("text-neutral-500 text-sm sm:text-base", className)}>
-      <span className="text-violet-600">{label}</span>
+    <span className={cn("font-mono text-xs sm:text-sm text-[var(--text-muted)]", className)}>
+      {label ? <span className="text-[var(--accent)] mr-0.5">{label}</span> : null}
       {children}
     </span>
   );

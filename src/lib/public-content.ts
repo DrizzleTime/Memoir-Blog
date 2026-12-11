@@ -75,6 +75,62 @@ function mapArticleNavigation(item: {
   };
 }
 
+export async function getPublicHomeArticles(
+  page: number,
+  pageSize = DEFAULT_PAGE_SIZE
+): Promise<{
+  page: number;
+  hasMore: boolean;
+  articles: PublicArticleListItem[];
+}> {
+  const currentPage = normalizePage(page);
+  const offset = (currentPage - 1) * pageSize;
+  const homeVisibleArticleWhere: Prisma.ArticleWhereInput = {
+    OR: [buildPublishedArticleWhere(), { status: "PRIVATE" }],
+  };
+
+  const articles = await prisma.article.findMany({
+    where: homeVisibleArticleWhere,
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      publishedAt: true,
+      createdAt: true,
+    },
+    orderBy: [
+      {
+        publishedAt: {
+          sort: "desc",
+          nulls: "last",
+        },
+      },
+      { createdAt: "desc" },
+      { id: "desc" },
+    ],
+    skip: offset,
+    take: pageSize + 1,
+  });
+
+  const hasMore = articles.length > pageSize;
+  const displayArticles = articles.slice(0, pageSize);
+
+  return {
+    page: currentPage,
+    hasMore,
+    articles: displayArticles.map((article: (typeof displayArticles)[number]) => {
+      const displayAt = article.publishedAt || article.createdAt;
+
+      return {
+        id: article.id,
+        title: article.title,
+        status: article.status,
+        displayAt: displayAt.toISOString(),
+      };
+    }),
+  };
+}
+
 export async function getPublicHomePageData(
   page: number,
   pageSize = DEFAULT_PAGE_SIZE

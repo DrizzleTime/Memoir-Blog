@@ -227,7 +227,7 @@ export default function MarkdownView({
                         )}
                       />
                       {caption ? (
-                        <figcaption className="mt-2 text-xs text-neutral-500 text-center">
+                        <figcaption className="mt-2.5 text-xs text-[var(--text-muted)] text-center">
                           {caption}
                         </figcaption>
                       ) : null}

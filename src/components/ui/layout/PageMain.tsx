@@ -8,7 +8,12 @@ interface PageMainProps {
 
 export function PageMain({ children, className }: PageMainProps) {
   return (
-    <main className={cn("max-w-3xl mx-auto px-4 py-8 sm:py-12", className)}>
+    <main
+      className={cn(
+        "w-full min-w-0 flex-1 px-5 py-8 sm:px-8 sm:py-10 lg:px-14 lg:py-12",
+        className
+      )}
+    >
       {children}
     </main>
   );

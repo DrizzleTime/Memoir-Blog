@@ -34,13 +34,14 @@ function toMemoirWebpSrc(
 }
 
 export const RawImg = forwardRef<HTMLImageElement, RawImgProps>(
-  function RawImg({ className, alt, src, ...props }, ref) {
+  function RawImg({ className, alt, src, decoding = "async", ...props }, ref) {
     const normalizedSrc =
       typeof src === "string" ? (src.trim() ? src.trim() : undefined) : src;
     const resolvedSrc = toMemoirWebpSrc(normalizedSrc);
     return (
       <img
         ref={ref}
+        decoding={decoding}
         {...props}
         src={resolvedSrc}
         alt={alt}

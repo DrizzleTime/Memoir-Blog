@@ -1,16 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ActionLink,
-  Cmd,
-  Container,
-  Cursor,
-  MutedText,
-  Prompt,
-  RawImg,
-  StatusLine,
-  Title,
-} from "@/components/ui";
+import { Container, MutedText, RawImg } from "@/components/ui";
 import { getPublicAlbumDetail } from "@/lib/public-content";
 import { ensureInstalled } from "@/lib/install-guard";
 
@@ -46,48 +37,45 @@ export default async function AlbumDetailPage({ params }: AlbumPageProps) {
 
   return (
     <Container>
-      <div className="mb-6">
-        <ActionLink href="/albums" variant="subtle">
-          <Cmd>cd ../albums</Cmd>
-        </ActionLink>
-      </div>
-
-      <header className="mb-6 sm:mb-8">
-        <Title className="mb-1">
-          <Prompt>{album.title}</Prompt>
-          <Cursor />
-        </Title>
+      <header className="mb-8 border-b border-[var(--border)] pb-6">
+        <h1 className="font-serif text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+          {album.title}
+        </h1>
         {album.description ? (
-          <MutedText className="pl-4 sm:pl-6 text-base sm:text-lg">
+          <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
             {album.description}
-          </MutedText>
+          </p>
         ) : null}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted)] sm:text-sm">
+          <div className="flex items-center gap-3 font-mono">
+            <span>{album.images.length} 张图片</span>
+            <span aria-hidden="true">·</span>
+            <time className="tabular-nums">
+              {new Date(album.createdAt).toLocaleDateString("zh-CN", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </time>
+          </div>
+          <Link
+            href="/albums"
+            className="transition-colors hover:text-[var(--accent)]"
+          >
+            ← 返回相册
+          </Link>
+        </div>
       </header>
 
-      <StatusLine className="mb-4 sm:mb-6">
-        <span className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          PUBLIC
-        </span>
-        <span className="hidden sm:inline">|</span>
-        <span>{album.images.length} 张图片</span>
-        <span className="hidden sm:inline">|</span>
-        <span>{new Date(album.createdAt).toLocaleDateString("zh-CN")}</span>
-      </StatusLine>
-
-      <div className="mb-3">
-        <Cmd>find ./images -type f</Cmd>
-      </div>
-
       {album.images.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {album.images.map((image) => (
             <a
               key={image.id}
               href={image.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="memoir-image-link block overflow-hidden rounded-lg border border-neutral-200 bg-white"
+              className="memoir-image-link block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
             >
               <RawImg
                 src={image.url}
@@ -99,7 +87,7 @@ export default async function AlbumDetailPage({ params }: AlbumPageProps) {
           ))}
         </div>
       ) : (
-        <MutedText className="text-base">这个相册还没有图片</MutedText>
+        <MutedText className="py-12 text-center text-base">这个相册还没有图片。</MutedText>
       )}
     </Container>
   );

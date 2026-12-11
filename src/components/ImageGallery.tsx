@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import ImageLightbox from "./ImageLightbox";
+import dynamic from "next/dynamic";
 import { RawImg } from "@/components/ui";
+
+const ImageLightbox = dynamic(() => import("./ImageLightbox"), { ssr: false });
 
 interface ImageGalleryProps {
   images: { src: string; alt: string }[];
@@ -143,7 +145,7 @@ export default function ImageGallery({
         {images.length > 1 && isAutoPlaying && (
           <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black/10">
             <div
-              className="h-full bg-emerald-500 animate-progress"
+              className="h-full bg-[var(--accent)] animate-progress"
               style={{
                 animationDuration: `${autoPlayInterval}ms`,
               }}
@@ -161,7 +163,7 @@ export default function ImageGallery({
               onClick={() => goToIndex(index)}
               className={`flex-shrink-0 w-12 h-12 sm:w-16 sm:h-16 rounded-lg overflow-hidden transition-all duration-200 ${
                 index === currentIndex
-                  ? "ring-2 ring-emerald-500 ring-offset-1 sm:ring-offset-2 opacity-100 scale-105"
+                  ? "ring-2 ring-[var(--accent)] ring-offset-1 sm:ring-offset-2 opacity-100 scale-105"
                   : "opacity-60 hover:opacity-100"
               }`}
               aria-label={`查看第 ${index + 1} 张图片`}
@@ -177,12 +179,14 @@ export default function ImageGallery({
         </div>
       )}
 
-      <ImageLightbox
-        images={images}
-        initialIndex={lightboxIndex}
-        isOpen={lightboxOpen}
-        onClose={() => setLightboxOpen(false)}
-      />
+      {lightboxOpen ? (
+        <ImageLightbox
+          images={images}
+          initialIndex={lightboxIndex}
+          isOpen={lightboxOpen}
+          onClose={() => setLightboxOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

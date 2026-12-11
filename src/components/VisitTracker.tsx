@@ -19,16 +19,25 @@ export function VisitTracker() {
 
     lastTrackedPath.current = path;
 
-    const title = document.title.trim();
+    const sendVisit = () => {
+      const title = document.title.trim();
+      fetch("/api/visits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path, title, referrer: document.referrer }),
+        keepalive: true,
+      }).catch(() => {
+        lastTrackedPath.current = null;
+      });
+    };
 
-    fetch("/api/visits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path, title, referrer: document.referrer }),
-      keepalive: true,
-    }).catch(() => {
-      lastTrackedPath.current = null;
-    });
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(sendVisit, { timeout: 2000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timer = window.setTimeout(sendVisit, 800);
+    return () => window.clearTimeout(timer);
   }, [pathname, searchParams]);
 
   return null;

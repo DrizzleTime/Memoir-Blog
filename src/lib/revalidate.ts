@@ -8,7 +8,6 @@ export function revalidateArticle(articleId: number) {
 }
 
 export function revalidateMemos() {
-  revalidatePath("/");
   revalidatePath("/now");
   revalidatePath("/sitemap.xml");
 }
@@ -19,7 +18,6 @@ export function revalidateLinks() {
 }
 
 export function revalidateAlbums(albumId?: number) {
-  revalidatePath("/");
   revalidatePath("/albums");
   revalidatePath("/sitemap.xml");
   if (albumId) {
@@ -27,17 +25,12 @@ export function revalidateAlbums(albumId?: number) {
   }
 }
 
-export function revalidateComments(articleId: number) {
-  revalidatePath("/");
-  revalidatePath(`/article/${articleId}`);
-}
-
 export function revalidateCommentTarget(target: {
   articleId?: number | null;
   memoId?: number | null;
 }) {
   if (target.articleId) {
-    revalidateComments(target.articleId);
+    revalidatePath(`/article/${target.articleId}`);
   }
 
   if (target.memoId) {

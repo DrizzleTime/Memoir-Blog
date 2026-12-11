@@ -54,9 +54,16 @@ export default function AdminMemosPage() {
   }, [authFetch, messageApi, token]);
 
   useEffect(() => {
-    if (token) {
-      fetchMemos();
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchMemos();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, fetchMemos]);
 
   const handleAdd = () => {

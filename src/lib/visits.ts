@@ -4,7 +4,6 @@ import { md5 } from "@/lib/md5";
 const IGNORED_PUBLIC_PATH_PREFIXES = [
   "/admin",
   "/api",
-  "/install",
   "/uploads",
   "/_next",
 ];

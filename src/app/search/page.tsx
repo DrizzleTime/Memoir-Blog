@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Container, Divider, Input, MutedText } from "@/components/ui";
+import { Container, Divider, Input, MutedText, PaginationNav } from "@/components/ui";
+import { formatShortDateCN } from "@/lib/date";
 import { getPublicSearchPageData } from "@/lib/public-content";
-import { ensureInstalled } from "@/lib/install-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +37,6 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  ensureInstalled();
   const params = await searchParams;
   const query = (params.q || "").trim();
   const page = Number.parseInt(params.page || "1", 10);
@@ -96,7 +95,7 @@ export default async function SearchPage({
                     {article.title}
                   </h2>
                   <time className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                    {new Date(article.displayAt).toLocaleDateString("zh-CN")}
+                    {formatShortDateCN(article.displayAt)}
                   </time>
                 </div>
                 {article.excerpt ? (
@@ -113,54 +112,13 @@ export default async function SearchPage({
       {hasQuery ? (
         <>
           <Divider className="my-12" />
-
-          <nav
-            className="flex items-center justify-between gap-4"
-            aria-label="搜索结果分页"
-          >
-            {currentPage > 1 ? (
-              <Link
-                href={buildSearchHref(query, currentPage - 1)}
-                aria-label="上一页"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-              >
-                ← 上一页
-              </Link>
-            ) : (
-              <span
-                aria-disabled="true"
-                aria-label="上一页，不可用"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-4 py-2 text-sm text-[var(--text-muted)] opacity-45 select-none"
-              >
-                ← 上一页
-              </span>
-            )}
-
-            <span
-              aria-current="page"
-              className="font-mono text-xs text-[var(--text-muted)]"
-            >
-              第 {currentPage} 页
-            </span>
-
-            {hasMore ? (
-              <Link
-                href={buildSearchHref(query, currentPage + 1)}
-                aria-label="下一页"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-              >
-                下一页 →
-              </Link>
-            ) : (
-              <span
-                aria-disabled="true"
-                aria-label="下一页，不可用"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-4 py-2 text-sm text-[var(--text-muted)] opacity-45 select-none"
-              >
-                下一页 →
-              </span>
-            )}
-          </nav>
+          <PaginationNav
+            currentPage={currentPage}
+            hasMore={hasMore}
+            prevHref={buildSearchHref(query, currentPage - 1)}
+            nextHref={buildSearchHref(query, currentPage + 1)}
+            ariaLabel="搜索结果分页"
+          />
         </>
       ) : null}
     </Container>

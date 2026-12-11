@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { MutedText } from "@/components/ui";
 import { ARTICLE_STATUS_LABELS } from "@/lib/article-status";
+import { getShanghaiDateParts } from "@/lib/date";
 import type { PublicArticleListItem } from "@/types";
 
 interface HomeArticleListProps {
@@ -17,7 +18,7 @@ function groupArticlesByYear(articles: PublicArticleListItem[]) {
   const map = new Map<string, PublicArticleListItem[]>();
 
   for (const article of articles) {
-    const year = String(new Date(article.displayAt).getFullYear());
+    const { year } = getShanghaiDateParts(article.displayAt);
     let list = map.get(year);
     if (!list) {
       list = [];
@@ -31,10 +32,7 @@ function groupArticlesByYear(articles: PublicArticleListItem[]) {
 }
 
 function formatMonthDay(dateStr: string): string {
-  const date = new Date(dateStr);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${month}-${day}`;
+  return getShanghaiDateParts(dateStr).monthDay;
 }
 
 export function HomeArticleList({

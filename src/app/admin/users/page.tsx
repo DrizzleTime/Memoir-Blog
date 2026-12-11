@@ -81,9 +81,16 @@ export default function AdminUsersPage() {
   }, [authFetch, messageApi, token]);
 
   useEffect(() => {
-    if (token) {
-      fetchUsers();
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchUsers();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, fetchUsers]);
 
   const handleEdit = (user: UserItem) => {

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Container, Divider, MutedText, RawImg } from "@/components/ui";
 import { getPublicLinksPageData } from "@/lib/public-content";
 import { getSiteConfig } from "@/lib/site";
-import { ensureInstalled } from "@/lib/install-guard";
 
 export const revalidate = 3600;
 export const dynamic = "force-dynamic";
@@ -84,7 +83,6 @@ function LinkGrid({
 }
 
 export default async function LinksPage() {
-  ensureInstalled();
   const [siteConfig, linksPageData] = await Promise.all([
     getSiteConfig(),
     getPublicLinksPageData(),

@@ -9,6 +9,8 @@ export type MarkdownImageLine = MarkdownImage & {
 };
 
 const IMAGE_PATTERN = String.raw`!\[([^\]]*)\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+(?:"([^"]*)"|'([^']*)'))?\s*\)`;
+const IMAGE_LINE_REGEX = new RegExp(String.raw`^${IMAGE_PATTERN}\s*$`);
+const IMAGE_GLOBAL_REGEX = new RegExp(IMAGE_PATTERN, "g");
 
 function normalizeSrc(input: string): string {
   const trimmed = input.trim();
@@ -26,7 +28,7 @@ function normalizeTitle(input?: string): string | undefined {
 export function parseMarkdownImageLine(line: string): MarkdownImageLine | null {
   if (!line.startsWith("!")) return null;
 
-  const match = line.match(new RegExp(String.raw`^${IMAGE_PATTERN}\s*$`));
+  const match = line.match(IMAGE_LINE_REGEX);
   if (!match) return null;
 
   const alt = match[1] ?? "";
@@ -38,10 +40,9 @@ export function parseMarkdownImageLine(line: string): MarkdownImageLine | null {
 }
 
 export function extractMarkdownImages(markdown: string): MarkdownImage[] {
-  const regex = new RegExp(IMAGE_PATTERN, "g");
   const images: MarkdownImage[] = [];
 
-  for (const match of markdown.matchAll(regex)) {
+  for (const match of markdown.matchAll(IMAGE_GLOBAL_REGEX)) {
     const alt = match[1] ?? "";
     const src = normalizeSrc(match[2] ?? "");
     if (!src) continue;
@@ -57,10 +58,8 @@ export function extractFirstMarkdownImageUrl(markdown: string): string | undefin
 }
 
 export function stripMarkdownImages(markdown: string): string {
-  const regex = new RegExp(IMAGE_PATTERN, "g");
-
   return markdown
-    .replace(regex, "")
+    .replace(IMAGE_GLOBAL_REGEX, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

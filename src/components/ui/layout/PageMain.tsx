@@ -14,7 +14,7 @@ export function PageMain({ children, className }: PageMainProps) {
         className
       )}
     >
-      {children}
+      <div className="max-w-4xl">{children}</div>
     </main>
   );
 }

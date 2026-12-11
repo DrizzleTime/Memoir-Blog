@@ -68,9 +68,16 @@ export default function AdminArticlesPage() {
   }, [authFetch, messageApi, token]);
 
   useEffect(() => {
-    if (token) {
-      fetchArticles(1, 10, filterStatus, searchQuery);
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchArticles(1, 10, filterStatus, searchQuery);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, filterStatus, searchQuery, fetchArticles]);
 
   const handleDelete = async (id: number) => {

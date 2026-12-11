@@ -15,7 +15,6 @@ import {
   SettingOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { AdminDashboardHeader } from "@/components/admin/dashboard/AdminDashboardHeader";
 import { DashboardQuickActionsCard } from "@/components/admin/dashboard/DashboardQuickActionsCard";
 import { DashboardStatsGrid } from "@/components/admin/dashboard/DashboardStatsGrid";
 import { RecentTableCard } from "@/components/admin/dashboard/RecentTableCard";
@@ -84,51 +83,57 @@ export default function AdminDashboardPage() {
       key: "articles",
       title: "文章",
       value: stats?.total_articles || 0,
-      icon: <FileTextOutlined style={{ fontSize: 18 }} />,
-      accent: "#111827",
-      meta: `${stats?.published_articles || 0} 已发布 / ${stats?.draft_articles || 0} 草稿 / ${stats?.private_articles || 0} 私密`,
+      icon: <FileTextOutlined />,
+      accent: "#18181b",
+      meta: `${stats?.published_articles || 0} 发布 · ${stats?.draft_articles || 0} 草稿 · ${stats?.private_articles || 0} 私密`,
+      href: "/admin/articles",
     },
     {
       key: "comments",
       title: "评论",
       value: stats?.total_comments || 0,
-      icon: <CommentOutlined style={{ fontSize: 18 }} />,
-      accent: "#0f172a",
+      icon: <CommentOutlined />,
+      accent: "#18181b",
       meta: `${stats?.pending_comments || 0} 待审核`,
       metaTagColor: (stats?.pending_comments || 0) > 0 ? "warning" : "default",
+      href: "/admin/comments",
     },
     {
       key: "files",
       title: "文件",
       value: stats?.total_files || 0,
-      icon: <FolderOutlined style={{ fontSize: 18 }} />,
-      accent: "#0f172a",
+      icon: <FolderOutlined />,
+      accent: "#18181b",
       meta: formatBytes(stats?.total_file_size || 0),
       extraMeta: (stats?.missing_files || 0) > 0 ? `${stats?.missing_files} 缺失` : null,
+      href: "/admin/files",
     },
     {
       key: "memos",
       title: "动态",
       value: stats?.total_memos || 0,
-      icon: <MessageOutlined style={{ fontSize: 18 }} />,
-      accent: "#0f172a",
-      meta: `${stats?.published_memos || 0} 已发布 / ${stats?.draft_memos || 0} 草稿`,
+      icon: <MessageOutlined />,
+      accent: "#18181b",
+      meta: `${stats?.published_memos || 0} 发布 · ${stats?.draft_memos || 0} 草稿`,
+      href: "/admin/memos",
     },
     {
       key: "published",
-      title: "已发布文章",
+      title: "线上文章",
       value: stats?.published_articles || 0,
-      icon: <CheckCircleOutlined style={{ fontSize: 18 }} />,
-      accent: "#16a34a",
-      meta: "当前线上可见内容",
+      icon: <CheckCircleOutlined />,
+      accent: "#18181b",
+      meta: "当前公开可见",
+      href: "/admin/articles",
     },
     {
       key: "users",
       title: "用户",
       value: stats?.total_users || 0,
-      icon: <UserOutlined style={{ fontSize: 18 }} />,
-      accent: "#0f172a",
+      icon: <UserOutlined />,
+      accent: "#18181b",
       meta: "后台账户总数",
+      href: "/admin/users",
     },
   ];
 
@@ -320,15 +325,13 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <div style={{ paddingBottom: 28 }}>
+    <div style={{ paddingBottom: 16 }}>
       {contextHolder}
-      <AdminDashboardHeader onManageArticles={() => router.push("/admin/articles")} />
-
       <DashboardQuickActionsCard actions={quickActions} />
 
       <DashboardStatsGrid items={statItems} />
 
-      <Row gutter={[16, 16]}>
+      <Row gutter={[12, 12]}>
         <Col xs={24} lg={12}>
           <RecentTableCard
             title="最近文章"
@@ -349,7 +352,7 @@ export default function AdminDashboardPage() {
         </Col>
       </Row>
 
-      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+      <Row gutter={[12, 12]} style={{ marginTop: 12 }}>
         <Col xs={24} lg={12}>
           <RecentTableCard
             title="最近文件"

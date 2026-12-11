@@ -125,7 +125,15 @@ export default function EditArticlePage() {
 
   useEffect(() => {
     if (!token) return;
-    fetchHistories();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchHistories();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchHistories, token]);
 
   const handleSubmit = async (values: ArticleFormValues) => {

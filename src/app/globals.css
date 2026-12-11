@@ -113,14 +113,6 @@ body {
   will-change: opacity, transform;
 }
 
-.memoir-interactive-row {
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease-out;
-}
-
-.memoir-interactive-row:hover {
-  transform: translateX(3px);
-}
-
 .memoir-image-link {
   transition: border-color 200ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease-out;
 }
@@ -153,7 +145,6 @@ body {
     animation: none;
   }
 
-  .memoir-interactive-row:hover,
   .memoir-image-link:hover,
   .memoir-image-link:hover img {
     transform: none;
@@ -224,9 +215,27 @@ body {
   margin-bottom: 0.65em;
 }
 
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
 .prose p {
-  margin-top: 1.25em;
-  margin-bottom: 1.25em;
+  margin-top: 1em;
+  margin-bottom: 1em;
+}
+
+.memoir-comment-prose {
+  font-size: 0.95rem !important;
+  line-height: 1.7;
+}
+
+.memoir-comment-prose p {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
 }
 
 .prose img {
@@ -464,8 +473,8 @@ body {
    ========================= */
 
 .memoir-admin {
-  background: linear-gradient(180deg, #f8fafc 0%, #f3f4f6 100%);
-  color: #0f172a;
+  background: #f7f7f8;
+  color: #18181b;
 }
 
 .memoir-admin a {
@@ -484,15 +493,15 @@ body {
 }
 
 .memoir-admin .ant-card {
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(10px);
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+  background: #ffffff;
+  border-radius: 10px;
 }
 
 .memoir-admin .ant-card-hoverable:hover {
-  border-color: rgba(148, 163, 184, 0.2);
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.07);
+  border-color: #d4d4d8;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .memoir-admin .ant-table-container {
@@ -502,13 +511,15 @@ body {
 }
 
 .memoir-admin .ant-table-thead > tr > th {
-  background: #f8fafc;
-  color: #0f172a;
+  background: #fafafa;
+  color: #52525b;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .memoir-admin .ant-table-tbody > tr > td {
-  border-color: #eef2f7;
+  border-color: #f0f0f2;
+  font-size: 13px;
 }
 
 .memoir-admin .ant-table-wrapper .ant-table {
@@ -517,8 +528,8 @@ body {
 
 .memoir-admin .ant-table-wrapper .ant-table-cell,
 .memoir-admin .ant-table-wrapper .ant-table-thead > tr > th {
-  padding-top: 14px;
-  padding-bottom: 14px;
+  padding-top: 9px;
+  padding-bottom: 9px;
 }
 
 .memoir-admin .ant-menu {
@@ -539,305 +550,20 @@ body {
     display: none;
   }
 }
-
-.memoir-install,
-.memoir-install-loading {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background:
-    linear-gradient(135deg, rgba(14, 165, 233, 0.12), transparent 32%),
-    linear-gradient(315deg, rgba(16, 185, 129, 0.14), transparent 34%),
-    #f6f7f9;
-  padding: 40px 20px;
-}
-
-.memoir-install-shell {
-  width: min(1120px, 100%);
-  height: min(820px, calc(100vh - 80px));
-  min-height: 640px;
-  display: grid;
-  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-  gap: 24px;
-}
-
-.memoir-install-aside,
-.memoir-install-card {
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.1);
-}
-
-.memoir-install-aside {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 48px;
-  padding: 34px;
-  overflow: hidden;
-  border-radius: 18px;
-  background: #111827;
-  color: #f9fafb;
-}
-
-.memoir-install-aside .ant-steps {
-  color: inherit;
-}
-
-.memoir-install-aside .ant-steps-item-title,
-.memoir-install-aside .ant-steps-item-description {
-  color: rgba(255, 255, 255, 0.86) !important;
-}
-
-.memoir-install-aside .ant-steps-item-wait .ant-steps-item-title,
-.memoir-install-aside .ant-steps-item-wait .ant-steps-item-description {
-  color: rgba(255, 255, 255, 0.55) !important;
-}
-
-.memoir-install-aside .ant-steps-item-icon {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.memoir-install-aside .ant-steps-item-process .ant-steps-item-icon {
-  background: #ffffff;
-  border-color: #ffffff;
-}
-
-.memoir-install-logo {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 22px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 24px;
-}
-
-.memoir-install-card {
-  min-height: 0;
-  border-radius: 18px;
-}
-
-.memoir-install-card .ant-card-body {
-  height: 100%;
-  padding: 28px;
-}
-
-.memoir-install-form {
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.memoir-install-heading {
-  width: 100%;
-}
-
-.memoir-install-heading .ant-typography {
-  color: rgba(255, 255, 255, 0.78);
-  margin-bottom: 0;
-}
-
-.memoir-install-heading h1.ant-typography {
-  color: #ffffff;
-  margin: 0;
-  font-size: 38px;
-  line-height: 1.12;
-  letter-spacing: 0;
-}
-
-.memoir-install-kicker {
-  color: rgba(255, 255, 255, 0.62) !important;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.memoir-install-alert {
-  flex: 0 0 auto;
-  margin-bottom: 24px;
-  border-radius: 12px;
-}
-
-.memoir-install-form-body {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  padding-right: 6px;
-}
-
-.memoir-install-section {
-  min-height: 100%;
-}
-
-.memoir-install-section-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-bottom: 26px;
-}
-
-.memoir-install-section-header h3.ant-typography {
-  margin: 0;
-}
-
-.memoir-install-section-icon {
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: #f0f9ff;
-  color: #0369a1;
-  font-size: 20px;
-}
-
-.memoir-install-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.memoir-install-divider {
-  flex: 0 0 auto;
-  margin: 20px 0 24px;
-}
-
-.memoir-install-actions {
-  flex: 0 0 auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.memoir-install-actions .ant-btn-primary {
-  min-width: 132px;
-}
-
-.memoir-install-summary {
-  display: grid;
-  gap: 16px;
-}
-
-.memoir-install-summary-block {
-  padding: 18px;
-  border: 1px solid #eef2f7;
-  border-radius: 14px;
-  background: #fafafa;
-}
-
-.memoir-install-summary-block dl {
-  margin: 14px 0 0;
-}
-
-.memoir-install-summary-block dl > div {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid #edf2f7;
-}
-
-.memoir-install-summary-block dl > div:first-child {
-  border-top: 0;
-}
-
-.memoir-install-summary-block dt {
-  color: #6b7280;
-}
-
-.memoir-install-summary-block dd {
-  min-width: 0;
-  margin: 0;
-  color: #111827;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 900px) {
-  .memoir-install {
-    align-items: flex-start;
-  }
-
-  .memoir-install-shell {
-    height: auto;
-    grid-template-columns: 1fr;
-    min-height: 0;
-  }
-
-  .memoir-install-aside {
-    gap: 28px;
-  }
-
-  .memoir-install-aside .ant-steps {
-    display: none;
-  }
-
-  .memoir-install-card {
-    min-height: auto;
-  }
-
-  .memoir-install-card .ant-card-body,
-  .memoir-install-form {
-    height: auto;
-  }
-
-  .memoir-install-form-body {
-    overflow: visible;
-    padding-right: 0;
-  }
-}
-
-@media (max-width: 720px) {
-  .memoir-install,
-  .memoir-install-loading {
-    padding: 20px 12px;
-  }
-
-  .memoir-install-aside,
-  .memoir-install-card .ant-card-body {
-    padding: 22px;
-  }
-
-  .memoir-install-heading h1.ant-typography {
-    font-size: 30px;
-  }
-
-  .memoir-install-grid {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .memoir-install-section {
-    min-height: auto;
-  }
-
-  .memoir-install-actions {
-    flex-direction: column-reverse;
-  }
-
-  .memoir-install-actions .ant-btn {
-    width: 100%;
-  }
-}
-
 .memoir-admin .memoir-admin-menu .ant-menu-item-group-title {
-  padding: 12px 16px 6px;
-  margin: 8px 0 2px;
-  font-size: 12px;
+  padding: 10px 14px 4px;
+  margin: 4px 0 0;
+  font-size: 11px;
   font-weight: 600;
-  color: #6b7280;
-  letter-spacing: 0.06em;
+  color: #8a8a93;
+  letter-spacing: 0.05em;
 }
 
 .memoir-admin .memoir-admin-menu.ant-menu-inline .ant-menu-item {
-  margin: 4px 10px;
-  width: calc(100% - 20px);
-  border-radius: 14px;
+  margin: 2px 8px;
+  width: calc(100% - 16px);
+  border-radius: 7px;
+  font-size: 13px;
 }
 
 .memoir-admin .memoir-admin-menu .ant-menu-item::after {
@@ -846,7 +572,7 @@ body {
 
 .memoir-admin .memoir-admin-menu .ant-menu-item-selected {
   font-weight: 600;
-  color: #111827;
+  color: #18181b;
 }
 
 .memoir-admin .memoir-admin-menu.ant-menu-inline-collapsed .ant-menu-item-group-title {
@@ -854,13 +580,12 @@ body {
 }
 
 .memoir-admin .memoir-admin-menu.ant-menu-inline-collapsed .ant-menu-item {
-  margin: 4px;
-  width: calc(100% - 8px);
+  margin: 2px 6px;
+  width: calc(100% - 12px);
 }
 
 .memoir-admin .memoir-admin-sider {
-  background: rgba(255, 255, 255, 0.72) !important;
-  backdrop-filter: blur(16px);
+  background: #ffffff !important;
 }
 
 .memoir-admin .memoir-admin-header {
@@ -871,15 +596,15 @@ body {
 
 @media (max-width: 767px) {
   .memoir-admin {
-    background: #f3f4f6;
+    background: #f7f7f8;
   }
 
   .memoir-admin .ant-card {
-    border-radius: 12px;
+    border-radius: 8px;
   }
 
   .memoir-admin .ant-card .ant-card-body {
-    padding: 16px;
+    padding: 14px;
   }
 
   .memoir-admin .ant-table-wrapper {

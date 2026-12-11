@@ -34,15 +34,6 @@ export default function ImageLightbox({
   );
 
   useEffect(() => {
-    setCurrentIndex(initialIndex);
-  }, [initialIndex]);
-
-  useEffect(() => {
-    setScale(1);
-    setPosition({ x: 0, y: 0 });
-  }, [currentIndex, isOpen]);
-
-  useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
     } else {
@@ -56,12 +47,16 @@ export default function ImageLightbox({
   const goToNext = useCallback(() => {
     if (images.length > 1) {
       setCurrentIndex((prev) => (prev + 1) % images.length);
+      setScale(1);
+      setPosition({ x: 0, y: 0 });
     }
   }, [images.length]);
 
   const goToPrev = useCallback(() => {
     if (images.length > 1) {
       setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+      setScale(1);
+      setPosition({ x: 0, y: 0 });
     }
   }, [images.length]);
 

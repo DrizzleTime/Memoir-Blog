@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-export interface RuntimeConfig {
+interface RuntimeConfig {
   version: number;
   installedAt: string;
   databaseUrl: string;
@@ -16,20 +16,12 @@ export function getDataDir(): string {
   return process.env.MEMOIR_DATA_DIR || path.join(process.cwd(), "data");
 }
 
-export function getRuntimeConfigPath(): string {
-  return path.join(getDataDir(), CONFIG_FILE_NAME);
-}
-
-export function clearRuntimeConfigCache() {
-  runtimeConfigCache = undefined;
-}
-
-export function readRuntimeConfig(): RuntimeConfig | null {
+function readRuntimeConfig(): RuntimeConfig | null {
   if (runtimeConfigCache !== undefined) {
     return runtimeConfigCache;
   }
 
-  const configPath = getRuntimeConfigPath();
+  const configPath = path.join(getDataDir(), CONFIG_FILE_NAME);
   if (!fs.existsSync(configPath)) {
     runtimeConfigCache = null;
     return runtimeConfigCache;
@@ -50,19 +42,6 @@ export function readRuntimeConfig(): RuntimeConfig | null {
   };
 
   return runtimeConfigCache;
-}
-
-export function writeRuntimeConfig(config: RuntimeConfig) {
-  const dataDir = getDataDir();
-  fs.mkdirSync(dataDir, { recursive: true });
-
-  const configPath = getRuntimeConfigPath();
-  const tempPath = `${configPath}.tmp`;
-  const content = `${JSON.stringify(config, null, 2)}\n`;
-
-  fs.writeFileSync(tempPath, content, { mode: 0o600 });
-  fs.renameSync(tempPath, configPath);
-  clearRuntimeConfigCache();
 }
 
 export function getConfiguredDatabaseUrl(): string | null {
@@ -89,8 +68,4 @@ export function getConfiguredJwtSecret(): string | null {
   }
 
   return readRuntimeConfig()?.jwtSecret || null;
-}
-
-export function hasRuntimeConfig(): boolean {
-  return readRuntimeConfig() !== null;
 }

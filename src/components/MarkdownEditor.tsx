@@ -195,7 +195,15 @@ export default function MarkdownEditor({
 
   useEffect(() => {
     if (!mediaOpen) return;
-    void fetchMediaFiles(mediaPage, mediaPageSize);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchMediaFiles(mediaPage, mediaPageSize);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchMediaFiles, mediaOpen, mediaPage, mediaPageSize]);
 
   const insertRecordAndClose = useCallback((record: UploadFileItem) => {

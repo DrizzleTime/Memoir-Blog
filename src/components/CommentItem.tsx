@@ -2,6 +2,7 @@
 
 import type { CommentResponse, CommentTarget } from "@/types";
 import { Avatar, Button, MutedText } from "@/components/ui";
+import { formatDateTimeCN } from "@/lib/date";
 import CommentForm from "./CommentForm";
 import MarkdownView from "@/components/MarkdownView";
 
@@ -71,8 +72,12 @@ export default function CommentItem({
             ) : (
               nameElement
             )}
-            <MutedText as="span" className="font-mono text-xs text-[var(--text-muted)]">
-              {new Date(comment.created_at).toLocaleString("zh-CN")}
+            <MutedText
+              as="span"
+              className="font-mono text-xs text-[var(--text-muted)]"
+              suppressHydrationWarning
+            >
+              {formatDateTimeCN(comment.created_at)}
             </MutedText>
           </div>
 
@@ -155,8 +160,12 @@ export default function CommentItem({
                         ) : (
                           replyNameElement
                         )}
-                        <MutedText as="span" className="font-mono text-xs text-[var(--text-muted)]">
-                          {new Date(reply.created_at).toLocaleString("zh-CN")}
+                        <MutedText
+                          as="span"
+                          className="font-mono text-xs text-[var(--text-muted)]"
+                          suppressHydrationWarning
+                        >
+                          {formatDateTimeCN(reply.created_at)}
                         </MutedText>
                       </div>
 

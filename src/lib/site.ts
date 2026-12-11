@@ -47,10 +47,6 @@ export function clearSiteConfigCache() {
   siteConfigPromise = null;
 }
 
-export function getDefaultSiteConfig(): SiteConfig {
-  return DEFAULT_SITE_CONFIG;
-}
-
 export async function getSiteConfig(): Promise<SiteConfig> {
   if (process.env.NEXT_PHASE === NEXT_PHASE_PRODUCTION_BUILD) {
     return DEFAULT_SITE_CONFIG;

@@ -51,7 +51,8 @@ export function SiteSidebar({ siteName, siteTagline }: SiteSidebarProps) {
   return (
     <>
       {/* Desktop Sticky Left Sidebar */}
-      <aside className="memoir-scroll-hide hidden lg:flex lg:w-[276px] xl:w-[296px] lg:shrink-0 lg:self-start lg:flex-col lg:justify-between lg:h-screen lg:overflow-y-auto lg:border-r lg:border-[var(--border)] lg:px-8 lg:py-12">
+      <aside className="memoir-scroll-hide hidden lg:flex lg:shrink-0 lg:self-start lg:justify-end lg:h-screen lg:overflow-y-auto lg:border-r lg:border-[var(--border)] lg:w-[max(276px,calc(276px+(100vw-1220px)/2))] xl:w-[max(296px,calc(296px+(100vw-1220px)/2))]">
+        <div className="flex h-full w-[276px] xl:w-[296px] flex-col justify-between px-8 py-12">
         <div>
           {/* Masthead */}
           <div className="mb-10">
@@ -149,6 +150,7 @@ export function SiteSidebar({ siteName, siteTagline }: SiteSidebarProps) {
           <p className="text-xs text-[var(--text-muted)]">
             © {year} {siteName}
           </p>
+        </div>
         </div>
       </aside>
 

@@ -22,9 +22,16 @@ export function RecentTableCard<T extends object>({
   return (
     <Card
       title={title}
-      extra={<Link href={viewAllHref}>查看全部</Link>}
-      styles={{ body: { padding: "8px 20px 4px" } }}
-      style={{ borderRadius: 24 }}
+      extra={
+        <Link
+          href={viewAllHref}
+          style={{ fontSize: 12, color: "#71717a", fontWeight: 400 }}
+        >
+          查看全部 →
+        </Link>
+      }
+      styles={{ body: { padding: "0 12px 4px" } }}
+      style={{ borderRadius: 10 }}
     >
       <Table
         dataSource={dataSource}
@@ -32,7 +39,7 @@ export function RecentTableCard<T extends object>({
         rowKey={rowKey}
         pagination={false}
         size="small"
-        scroll={{ x: 520 }}
+        scroll={{ x: 500 }}
       />
     </Card>
   );

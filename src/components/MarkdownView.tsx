@@ -180,7 +180,7 @@ export default function MarkdownView({
     "prose prose-neutral max-w-none break-words",
     (variant === "article" || variant === "editor") && "overflow-x-hidden",
     variant === "memo" && "prose-sm",
-    variant === "comment" && "mb-2",
+    variant === "comment" && "memoir-comment-prose mb-1.5",
     className
   );
 

@@ -5,12 +5,12 @@ import CommentSection from "@/components/CommentSection";
 import MarkdownView from "@/components/MarkdownView";
 import { extractFirstMarkdownImageUrl } from "@/lib/markdown-image";
 import { Container, Divider } from "@/components/ui";
+import { formatLongDateCN, formatShortDateCN } from "@/lib/date";
 import {
   getPublicArticleDetail,
   getPublicArticleRecord,
 } from "@/lib/public-content";
 import { getSiteConfig, getSiteUrl, resolveSiteUrl } from "@/lib/site";
-import { ensureInstalled } from "@/lib/install-guard";
 
 export const revalidate = 3600;
 
@@ -29,7 +29,6 @@ interface PageParams {
 }
 
 export async function generateMetadata({ params }: PageParams): Promise<Metadata> {
-  ensureInstalled();
   const { id } = await params;
   const articleId = parseInt(id, 10);
 
@@ -78,7 +77,6 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
 }
 
 export default async function ArticleDetail({ params }: PageParams) {
-  ensureInstalled();
   const { id } = await params;
   const articleId = parseInt(id, 10);
 
@@ -137,38 +135,30 @@ export default async function ArticleDetail({ params }: PageParams) {
       />
 
       <article>
-        <header className="mb-10 border-b border-[var(--border)] pb-8">
-          {article.category ? (
-            <div className="mb-3">
-              <span className="inline-flex items-center rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent)]">
-                {article.category}
-              </span>
-            </div>
-          ) : null}
-
+        <header className="mb-6 border-b border-[var(--border)] pb-5">
           <h1 className="font-serif text-3xl font-semibold tracking-tight leading-snug text-[var(--text-primary)] sm:text-[2.25rem] sm:leading-tight">
             {article.title}
           </h1>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-[var(--text-muted)]">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm leading-6 text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <span className="font-medium text-[var(--text-secondary)]">
                 {article.authorName}
               </span>
               <span aria-hidden="true">·</span>
-              <time className="font-mono text-xs sm:text-sm tabular-nums">
-                {article.publishedAt
-                  ? new Date(article.publishedAt).toLocaleDateString("zh-CN", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })
-                  : "草稿"}
+              <time className="tabular-nums">
+                {article.publishedAt ? formatLongDateCN(article.publishedAt) : "草稿"}
               </time>
+              {article.category ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium leading-none text-[var(--text-secondary)]">
+                    {article.category}
+                  </span>
+                </>
+              ) : null}
               <span aria-hidden="true">·</span>
-              <span className="font-mono text-xs sm:text-sm">
-                约 {readingTime} 分钟阅读
-              </span>
+              <span className="tabular-nums">约 {readingTime} 分钟阅读</span>
             </div>
 
             <Link
@@ -187,7 +177,7 @@ export default async function ArticleDetail({ params }: PageParams) {
       {(article.previousArticle || article.nextArticle) && (
         <nav
           aria-label="文章上下篇导航"
-          className="mt-14 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2"
+          className="mt-10 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-6 sm:grid-cols-2"
         >
           {article.previousArticle ? (
             <Link
@@ -202,7 +192,7 @@ export default async function ArticleDetail({ params }: PageParams) {
               </span>
               {article.previousArticle.publishedAt ? (
                 <time className="mt-2 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                  {new Date(article.previousArticle.publishedAt).toLocaleDateString("zh-CN")}
+                  {formatShortDateCN(article.previousArticle.publishedAt)}
                 </time>
               ) : null}
             </Link>
@@ -223,7 +213,7 @@ export default async function ArticleDetail({ params }: PageParams) {
               </span>
               {article.nextArticle.publishedAt ? (
                 <time className="mt-2 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                  {new Date(article.nextArticle.publishedAt).toLocaleDateString("zh-CN")}
+                  {formatShortDateCN(article.nextArticle.publishedAt)}
                 </time>
               ) : null}
             </Link>
@@ -231,7 +221,7 @@ export default async function ArticleDetail({ params }: PageParams) {
         </nav>
       )}
 
-      <Divider className="my-12" />
+      <Divider className="my-8" />
 
       <section aria-label="文章评论">
         <CommentSection

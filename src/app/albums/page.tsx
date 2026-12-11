@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Container, MutedText, RawImg } from "@/components/ui";
+import { formatShortDateCN } from "@/lib/date";
 import { getPublicAlbumsPageData } from "@/lib/public-content";
-import { ensureInstalled } from "@/lib/install-guard";
 
 export const revalidate = 300;
 export const dynamic = "force-dynamic";
@@ -14,7 +14,6 @@ export const metadata: Metadata = {
 };
 
 export default async function AlbumsPage() {
-  ensureInstalled();
   const albums = await getPublicAlbumsPageData();
 
   return (
@@ -54,7 +53,7 @@ export default async function AlbumsPage() {
                       {album.title}
                     </h2>
                     <time className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                      {new Date(album.createdAt).toLocaleDateString("zh-CN")}
+                      {formatShortDateCN(album.createdAt)}
                     </time>
                   </div>
                   {album.description ? (

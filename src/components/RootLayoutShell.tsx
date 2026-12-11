@@ -21,16 +21,15 @@ export function RootLayoutShell({
   siteTagline,
 }: RootLayoutShellProps) {
   const pathname = usePathname();
-  const isInstallPage = pathname === "/install";
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
 
   useEffect(() => {
-    if (isAdminPage || isInstallPage) {
+    if (isAdminPage) {
       document.documentElement.classList.remove("dark");
     } else {
       applyStoredSiteTheme();
     }
-  }, [isAdminPage, isInstallPage]);
+  }, [isAdminPage]);
 
   return (
     <>
@@ -40,10 +39,10 @@ export function RootLayoutShell({
       <Suspense fallback={null}>
         <VisitTracker />
       </Suspense>
-      {isInstallPage || isAdminPage ? (
+      {isAdminPage ? (
         children
       ) : (
-        <div className="mx-auto flex min-h-screen max-w-[1220px] flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
+        <div className="flex min-h-screen w-full flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
           <SiteSidebar siteName={siteName} siteTagline={siteTagline} />
           <CustomScrollArea>
             <PageMain>

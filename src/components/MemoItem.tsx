@@ -2,6 +2,7 @@
 
 import MarkdownView from "@/components/MarkdownView";
 import CommentSection from "@/components/CommentSection";
+import { formatTimeHM } from "@/lib/date";
 
 interface Memo {
   id: number;
@@ -13,15 +14,6 @@ interface Memo {
 interface MemoItemProps {
   memo: Memo;
   isLastInDay?: boolean;
-}
-
-function formatTime(date: Date | string): string {
-  const d = new Date(date);
-  return d.toLocaleTimeString("zh-CN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
 }
 
 export default function MemoItem({ memo, isLastInDay = false }: MemoItemProps) {
@@ -63,8 +55,11 @@ export default function MemoItem({ memo, isLastInDay = false }: MemoItemProps) {
         </div>
 
         <div className="mt-1.5 flex flex-wrap items-start gap-x-3 gap-y-1 pl-1">
-          <time className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] leading-5">
-            {formatTime(memo.createdAt)}
+          <time
+            className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] leading-5"
+            suppressHydrationWarning
+          >
+            {formatTimeHM(memo.createdAt)}
           </time>
           <div className="min-w-0 flex-1">
             <CommentSection

@@ -10,7 +10,7 @@ const globalForPrisma = globalThis as unknown as {
 function createPrismaClient() {
   const databaseUrl = getConfiguredDatabaseUrl();
   if (!databaseUrl) {
-    throw new Error("数据库未配置，请先完成安装");
+    throw new Error("数据库未配置，请设置 DATABASE_URL 环境变量");
   }
 
   const adapter = new PrismaPg({ connectionString: databaseUrl });

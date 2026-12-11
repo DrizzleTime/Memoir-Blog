@@ -88,4 +88,5 @@ export interface DashboardStatItem {
   meta: string;
   metaTagColor?: string;
   extraMeta?: string | null;
+  href?: string;
 }

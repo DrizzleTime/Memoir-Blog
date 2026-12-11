@@ -1,19 +1,13 @@
 "use client";
 
-import { Card, Col, Row, Tag, Typography } from "antd";
+import Link from "next/link";
+import { Card, Col, Row, Typography } from "antd";
 import type { DashboardStatItem } from "@/components/admin/dashboard/types";
 
 const { Text } = Typography;
 
 const statCardBodyStyle = {
-  padding: 20,
-};
-
-const statValueStyle = {
-  fontSize: 36,
-  lineHeight: 1,
-  fontWeight: 600,
-  color: "#0f172a",
+  padding: "14px 16px",
 };
 
 interface DashboardStatsGridProps {
@@ -22,60 +16,77 @@ interface DashboardStatsGridProps {
 
 export function DashboardStatsGrid({ items }: DashboardStatsGridProps) {
   return (
-    <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
-      {items.map((item) => (
-        <Col key={item.key} xs={24} sm={12} lg={8} xl={8}>
-          <Card styles={{ body: statCardBodyStyle }} style={{ borderRadius: 24 }}>
+    <Row gutter={[12, 12]} style={{ marginBottom: 14 }}>
+      {items.map((item) => {
+        const card = (
+          <Card
+            hoverable={Boolean(item.href)}
+            styles={{ body: statCardBodyStyle }}
+            style={{ borderRadius: 10, height: "100%" }}
+          >
             <div
               style={{
                 display: "flex",
-                alignItems: "flex-start",
+                alignItems: "center",
                 justifyContent: "space-between",
-                gap: 16,
+                gap: 8,
               }}
             >
-              <div>
-                <Text style={{ color: "#64748b", fontSize: 13 }}>{item.title}</Text>
-                <div style={{ ...statValueStyle, color: item.accent, marginTop: 10 }}>
-                  {item.value}
-                </div>
-              </div>
-              <div
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 14,
-                  display: "grid",
-                  placeItems: "center",
-                  background: "#f8fafc",
-                  color: item.accent,
-                  flexShrink: 0,
-                }}
-              >
+              <Text style={{ color: "#71717a", fontSize: 12, fontWeight: 500 }}>
+                {item.title}
+              </Text>
+              <span style={{ color: "#a1a1aa", fontSize: 15, display: "inline-flex" }}>
                 {item.icon}
-              </div>
+              </span>
             </div>
-            <div style={{ marginTop: 16, display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <Tag
-                variant="filled"
-                color={item.metaTagColor}
-                style={{ margin: 0, borderRadius: 999, paddingInline: 10 }}
-              >
-                {item.meta}
-              </Tag>
+
+            <div
+              style={{
+                fontSize: 26,
+                lineHeight: 1.15,
+                fontWeight: 600,
+                letterSpacing: "-0.02em",
+                fontVariantNumeric: "tabular-nums",
+                color: item.accent,
+                marginTop: 6,
+              }}
+            >
+              {item.value}
+            </div>
+
+            <div
+              style={{
+                marginTop: 8,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
+                fontSize: 12,
+                color: item.metaTagColor === "warning" ? "#d97706" : "#71717a",
+              }}
+            >
+              <span>{item.meta}</span>
               {item.extraMeta ? (
-                <Tag
-                  variant="filled"
-                  color="warning"
-                  style={{ margin: 0, borderRadius: 999, paddingInline: 10 }}
-                >
-                  {item.extraMeta}
-                </Tag>
+                <span style={{ color: "#d97706", fontWeight: 500 }}>
+                  · {item.extraMeta}
+                </span>
               ) : null}
             </div>
           </Card>
-        </Col>
-      ))}
+        );
+
+        return (
+          <Col key={item.key} xs={12} sm={12} md={8} xl={4}>
+            {item.href ? (
+              <Link href={item.href} style={{ display: "block", height: "100%", textDecoration: "none" }}>
+                {card}
+              </Link>
+            ) : (
+              card
+            )}
+          </Col>
+        );
+      })}
     </Row>
   );
 }

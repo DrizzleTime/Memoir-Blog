@@ -81,9 +81,16 @@ export default function AdminFilesPage() {
   }, [authFetch, messageApi, page, pageSize, searchQuery, token]);
 
   useEffect(() => {
-    if (token) {
-      fetchFiles();
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchFiles();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchFiles, token]);
 
   const handleOpenUpload = () => {

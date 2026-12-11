@@ -85,9 +85,16 @@ export default function AdminLinksPage() {
   }, [authFetch, categoryFilter, messageApi, searchQuery, statusFilter, token]);
 
   useEffect(() => {
-    if (token) {
-      fetchLinks();
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchLinks();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, fetchLinks]);
 
   const handleAdd = () => {

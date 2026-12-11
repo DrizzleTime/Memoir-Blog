@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   Table,
   Button,
@@ -61,18 +61,6 @@ export default function AdminSettingsPage() {
   const authFetch = useAuthFetch();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const aiFormRef = useRef(aiForm);
-  aiFormRef.current = aiForm;
-
-  const feishuFormRef = useRef(feishuForm);
-  feishuFormRef.current = feishuForm;
-
-  const emailFormRef = useRef(emailForm);
-  emailFormRef.current = emailForm;
-
-  const siteFormRef = useRef(siteForm);
-  siteFormRef.current = siteForm;
-
   const fetchConfigs = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -83,21 +71,28 @@ export default function AdminSettingsPage() {
       }
       const data: ConfigItem[] = await response.json();
       setConfigs(data);
-      aiFormRef.current.setFieldsValue(getAiConfigValues(data));
-      feishuFormRef.current.setFieldsValue(getFeishuConfigValues(data));
-      emailFormRef.current.setFieldsValue(getEmailConfigValues(data));
-      siteFormRef.current.setFieldsValue(getSiteConfigValues(data));
+      aiForm.setFieldsValue(getAiConfigValues(data));
+      feishuForm.setFieldsValue(getFeishuConfigValues(data));
+      emailForm.setFieldsValue(getEmailConfigValues(data));
+      siteForm.setFieldsValue(getSiteConfigValues(data));
     } catch (error) {
       messageApi.error(error instanceof Error ? error.message : "获取数据失败");
     } finally {
       setLoading(false);
     }
-  }, [authFetch, messageApi, token]);
+  }, [aiForm, authFetch, emailForm, feishuForm, messageApi, siteForm, token]);
 
   useEffect(() => {
-    if (token) {
-      fetchConfigs();
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchConfigs();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, fetchConfigs]);
 
   const handleAdd = () => {

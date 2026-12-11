@@ -3,14 +3,12 @@ import { Container } from "@/components/ui";
 import { HomeArticleList } from "@/components/HomeArticleList";
 import { getPublicHomeArticles } from "@/lib/public-content";
 import { getSiteConfig } from "@/lib/site";
-import { ensureInstalled } from "@/lib/install-guard";
 
 export const revalidate = 300;
 
 const HOME_PAGE_SIZE = 20;
 
 export async function generateMetadata(): Promise<Metadata> {
-  ensureInstalled();
   const siteConfig = await getSiteConfig();
 
   return {
@@ -22,7 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  ensureInstalled();
   const [siteConfig, { articles, hasMore }] = await Promise.all([
     getSiteConfig(),
     getPublicHomeArticles(1, HOME_PAGE_SIZE),

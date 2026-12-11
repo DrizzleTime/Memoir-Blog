@@ -57,7 +57,15 @@ export default function AdminAlbumsPage() {
   }, [authFetch, messageApi, token]);
 
   useEffect(() => {
-    void fetchAlbums();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchAlbums();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchAlbums]);
 
   const openCreateModal = () => {
@@ -117,7 +125,7 @@ export default function AdminAlbumsPage() {
       <Card
         title="相册管理"
         extra={<Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>新建相册</Button>}
-        style={{ borderRadius: 24 }}
+        style={{ borderRadius: 10 }}
       >
         <Table
           rowKey="id"

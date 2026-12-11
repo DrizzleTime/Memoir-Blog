@@ -95,9 +95,16 @@ export default function AdminCommentsPage() {
   }, [authFetch, messageApi, token]);
 
   useEffect(() => {
-    if (token) {
-      fetchComments();
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchComments();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, fetchComments]);
 
   const handleApprove = async (id: number, approve: boolean) => {

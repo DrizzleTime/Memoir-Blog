@@ -221,7 +221,7 @@ export function CustomScrollArea({ children, className }: CustomScrollAreaProps)
           onMouseLeave={() => setIsHoveringTrack(false)}
           onClick={handleTrackClick}
           aria-hidden="true"
-          className="pointer-events-auto hidden lg:block absolute right-1.5 top-2 bottom-2 z-30 w-2.5 select-none"
+          className="pointer-events-auto hidden lg:block fixed right-1.5 top-2 bottom-2 z-30 w-2.5 select-none"
         >
           <div
             ref={thumbRef}

@@ -49,9 +49,16 @@ export default function AdminCategoriesPage() {
   }, [authFetch, messageApi, token]);
 
   useEffect(() => {
-    if (token) {
-      fetchCategories();
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchCategories();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, fetchCategories]);
 
   const handleAdd = () => {

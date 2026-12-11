@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container, MutedText, RawImg } from "@/components/ui";
+import { formatLongDateCN } from "@/lib/date";
 import { getPublicAlbumDetail } from "@/lib/public-content";
-import { ensureInstalled } from "@/lib/install-guard";
 
 export const revalidate = 300;
 export const dynamic = "force-dynamic";
@@ -13,7 +13,6 @@ interface AlbumPageProps {
 }
 
 export async function generateMetadata({ params }: AlbumPageProps): Promise<Metadata> {
-  ensureInstalled();
   const { id } = await params;
   const albumId = Number.parseInt(id, 10);
   const album = await getPublicAlbumDetail(albumId);
@@ -28,7 +27,6 @@ export async function generateMetadata({ params }: AlbumPageProps): Promise<Meta
 }
 
 export default async function AlbumDetailPage({ params }: AlbumPageProps) {
-  ensureInstalled();
   const { id } = await params;
   const albumId = Number.parseInt(id, 10);
   const album = await getPublicAlbumDetail(albumId);
@@ -51,11 +49,7 @@ export default async function AlbumDetailPage({ params }: AlbumPageProps) {
             <span>{album.images.length} 张图片</span>
             <span aria-hidden="true">·</span>
             <time className="tabular-nums">
-              {new Date(album.createdAt).toLocaleDateString("zh-CN", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
+              {formatLongDateCN(album.createdAt)}
             </time>
           </div>
           <Link

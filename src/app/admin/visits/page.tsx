@@ -703,9 +703,16 @@ export default function AdminVisitsPage() {
   }, [authFetch, messageApi, token]);
 
   useEffect(() => {
-    if (token) {
-      void fetchVisits();
-    }
+    if (!token) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void fetchVisits();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchVisits, token]);
 
   const handleTableChange = (paginationConfig: TablePaginationConfig) => {

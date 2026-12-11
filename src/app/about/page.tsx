@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Avatar, Container } from "@/components/ui";
 import { getSiteConfig } from "@/lib/site";
-import { ensureInstalled } from "@/lib/install-guard";
 
 export async function generateMetadata(): Promise<Metadata> {
-  ensureInstalled();
   const siteConfig = await getSiteConfig();
 
   return {
@@ -92,7 +90,6 @@ function InfoCard({ title, items }: { title: string; items: InfoItem[] }) {
 }
 
 export default async function AboutPage() {
-  ensureInstalled();
   const siteConfig = await getSiteConfig();
   const email = siteConfig.contactEmail;
   const info = buildInfo();

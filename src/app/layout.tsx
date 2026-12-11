@@ -1,22 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { RootLayoutShell } from "@/components/RootLayoutShell";
-import { getDefaultSiteConfig, getMetadataBase, getSiteConfig } from "@/lib/site";
-import { isInstalled } from "@/lib/install";
+import { getMetadataBase, getSiteConfig } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  if (!isInstalled()) {
-    return {
-      title: "安装 Memoir",
-      robots: {
-        index: false,
-        follow: false,
-      },
-    };
-  }
-
   const [siteConfig, metadataBase] = await Promise.all([
     getSiteConfig(),
     getMetadataBase(),
@@ -69,15 +58,14 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var p=window.location.pathname;if(p==='/admin'||p.indexOf('/admin/')===0||p==='/install'){document.documentElement.classList.remove('dark');return;}var t=localStorage.getItem('memoir-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var p=window.location.pathname;if(p==='/admin'||p.indexOf('/admin/')===0){document.documentElement.classList.remove('dark');return;}var t=localStorage.getItem('memoir-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
 
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const installed = isInstalled();
-  const siteConfig = installed ? await getSiteConfig() : getDefaultSiteConfig();
+  const siteConfig = await getSiteConfig();
 
   return (
     <html lang="zh-CN" className="overflow-x-clip" suppressHydrationWarning>

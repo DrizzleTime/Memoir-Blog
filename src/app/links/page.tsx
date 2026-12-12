@@ -3,7 +3,6 @@ import { Container, Divider, MutedText, RawImg } from "@/components/ui";
 import { getPublicLinksPageData } from "@/lib/public-content";
 import { getSiteConfig } from "@/lib/site";
 
-export const revalidate = 3600;
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -128,6 +127,9 @@ export default async function LinksPage() {
             {siteConfig.contactEmail}
           </a>
           。
+        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
+          注：会不定期检查友链状态，长期无法访问或已失效的链接将会被删除。
         </p>
       </section>
     </Container>

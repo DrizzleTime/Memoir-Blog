@@ -123,7 +123,7 @@ export function HomeArticleList({
                       href={`/article/${article.id}`}
                       className="flex items-baseline justify-between gap-4 transition-colors"
                     >
-                      <span className="min-w-0 text-base font-medium text-[var(--text-primary)] underline decoration-transparent underline-offset-4 transition-all duration-200 group-hover:translate-x-1 group-hover:decoration-[var(--border-strong)] sm:text-[1.0625rem]">
+                      <span className="min-w-0 text-base font-medium text-[var(--text-primary)] underline decoration-transparent underline-offset-4 transition-colors duration-200 group-hover:decoration-[var(--border-strong)] sm:text-[1.0625rem]">
                         {article.title}
                       </span>
                       <time className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)] transition-colors group-hover:text-[var(--text-primary)] sm:text-sm">

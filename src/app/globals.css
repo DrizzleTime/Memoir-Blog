@@ -565,6 +565,131 @@ body {
     display: none;
   }
 }
+
+.memoir-admin .memoir-visits-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.memoir-admin .memoir-visits-header-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.memoir-admin .memoir-visits-total-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  white-space: nowrap;
+}
+
+.memoir-admin .memoir-visits-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.memoir-admin .memoir-visits-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.memoir-admin .memoir-visits-toolbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.memoir-admin .memoir-visits-date-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 7px;
+  background: #f4f4f5;
+  flex-shrink: 0;
+}
+
+.memoir-admin .memoir-visits-preset-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #52525b;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.memoir-admin .memoir-visits-preset-btn:hover {
+  color: #18181b;
+}
+
+.memoir-admin .memoir-visits-preset-btn.is-active {
+  background: #ffffff;
+  color: #18181b;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.memoir-admin .memoir-visits-range-picker {
+  width: 228px;
+  flex-shrink: 0;
+}
+
+.memoir-admin .memoir-visits-search {
+  width: 280px;
+  max-width: 100%;
+  flex: 0 1 280px;
+}
+
+.memoir-admin .memoir-visits-trend-col {
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.memoir-admin .memoir-visits-trend-col:hover {
+  background: #f4f4f5;
+}
+
+@media (max-width: 1120px) {
+  .memoir-admin .memoir-visits-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .memoir-admin .memoir-visits-toolbar-left,
+  .memoir-admin .memoir-visits-toolbar-right {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .memoir-admin .memoir-visits-search {
+    flex: 1 1 220px;
+    width: auto;
+  }
+}
 .memoir-admin .memoir-admin-menu .ant-menu-item-group-title {
   padding: 10px 14px 4px;
   margin: 4px 0 0;
@@ -679,6 +804,25 @@ body {
   .memoir-admin .memoir-admin-toolbar .ant-space-item:has(.ant-input-affix-wrapper),
   .memoir-admin .memoir-admin-toolbar .ant-space-item:has(.ant-input-search) {
     flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .memoir-admin .memoir-visits-date-presets {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .memoir-admin .memoir-visits-preset-btn {
+    flex: 1 0 auto;
+    text-align: center;
+  }
+
+  .memoir-admin .memoir-visits-range-picker {
+    width: 100%;
+  }
+
+  .memoir-admin .memoir-visits-search {
+    flex: 1 1 auto;
     width: 100%;
   }
 

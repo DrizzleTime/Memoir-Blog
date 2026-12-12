@@ -12,25 +12,26 @@ import {
   Card,
   Col,
   DatePicker,
-  Form,
+  Divider,
   Input,
+  Modal,
   Popconfirm,
   Progress,
   Row,
   Space,
   Table,
+  Tag,
   Tooltip,
   Typography,
   message,
 } from "antd";
 import type { TablePaginationConfig } from "antd";
-import type { Dayjs } from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import {
   BarChartOutlined,
   DeleteOutlined,
   EyeOutlined,
   ReloadOutlined,
-  SearchOutlined,
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -104,23 +105,26 @@ interface DistributionItem {
   value: number;
 }
 
-interface VisitFilterValues {
-  dateRange?: [Dayjs, Dayjs] | null;
-  q?: string;
-  path?: string;
-}
+type DatePresetKey = "today" | "yesterday" | "7d" | "30d" | "all";
 
 interface VisitFilters {
   startDate?: string;
   endDate?: string;
   q?: string;
-  path?: string;
   region?: string;
 }
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
-const compactCardStyle: CSSProperties = { borderRadius: 8 };
+const DEFAULT_DATE_PRESET: DatePresetKey = "7d";
+const DATE_PRESET_OPTIONS: Array<{ key: DatePresetKey; label: string }> = [
+  { key: "today", label: "今天" },
+  { key: "yesterday", label: "昨天" },
+  { key: "7d", label: "近7天" },
+  { key: "30d", label: "近一个月" },
+  { key: "all", label: "全部" },
+];
+const compactCardStyle: CSSProperties = { borderRadius: 10 };
 const compactBodyStyle: CSSProperties = { padding: 16 };
 const fullHeightCardStyle: CSSProperties = {
   ...compactCardStyle,
@@ -145,6 +149,56 @@ const deviceTypeLabels: Record<string, string> = {
 
 function formatCompactNumber(value: number) {
   return new Intl.NumberFormat("zh-CN").format(value);
+}
+
+function getPresetRange(preset: DatePresetKey): [Dayjs, Dayjs] | null {
+  const today = dayjs().startOf("day");
+
+  switch (preset) {
+    case "today":
+      return [today, today];
+    case "yesterday": {
+      const yesterday = today.subtract(1, "day");
+      return [yesterday, yesterday];
+    }
+    case "7d":
+      return [today.subtract(6, "day"), today];
+    case "30d":
+      return [today.subtract(29, "day"), today];
+    case "all":
+      return null;
+  }
+}
+
+function detectDatePreset(range: [Dayjs, Dayjs] | null): DatePresetKey | null {
+  if (!range) return "all";
+  const [start, end] = range;
+  const startKey = start.format("YYYY-MM-DD");
+  const endKey = end.format("YYYY-MM-DD");
+
+  for (const preset of ["today", "yesterday", "7d", "30d"] as const) {
+    const presetRange = getPresetRange(preset);
+    if (
+      presetRange &&
+      presetRange[0].format("YYYY-MM-DD") === startKey &&
+      presetRange[1].format("YYYY-MM-DD") === endKey
+    ) {
+      return preset;
+    }
+  }
+
+  return null;
+}
+
+function buildDateFilters(range: [Dayjs, Dayjs] | null): Pick<VisitFilters, "startDate" | "endDate"> {
+  if (!range) {
+    return { startDate: undefined, endDate: undefined };
+  }
+
+  return {
+    startDate: range[0].format("YYYY-MM-DD"),
+    endDate: range[1].format("YYYY-MM-DD"),
+  };
 }
 
 function getDisplayTitle(title: string | null, path: string) {
@@ -232,33 +286,53 @@ function StatTile({
 }
 
 function DailyTrendChart({ items }: { items: DailyVisitStat[] }) {
+  if (items.length === 0) {
+    return (
+      <div style={{ height: 260, display: "grid", placeItems: "center" }}>
+        <Text type="secondary">暂无趋势数据</Text>
+      </div>
+    );
+  }
+
   const maxValue = Math.max(...items.map((item) => Math.max(item.pv, item.uv)), 1);
+  const isDense = items.length > 14;
+  const labelStep = items.length > 20 ? 5 : items.length > 12 ? 3 : 1;
 
   return (
-    <div style={{ height: 260, display: "flex", alignItems: "end", gap: 12 }}>
-      {items.map((item) => {
+    <div style={{ height: 260, display: "flex", alignItems: "end", gap: isDense ? 4 : 12 }}>
+      {items.map((item, index) => {
         const pvHeight = Math.max((item.pv / maxValue) * 190, item.pv > 0 ? 8 : 2);
         const uvHeight = Math.max((item.uv / maxValue) * 190, item.uv > 0 ? 8 : 2);
+        const showLabel =
+          labelStep === 1 ||
+          index === 0 ||
+          index === items.length - 1 ||
+          (index % labelStep === 0 && items.length - 1 - index >= Math.ceil(labelStep / 2));
 
         return (
           <Tooltip
             key={item.date}
             title={`${item.date} / PV ${item.pv} / UV ${item.uv}`}
           >
-            <div style={{ flex: 1, minWidth: 36 }}>
+            <div
+              className="memoir-visits-trend-col"
+              style={{ flex: 1, minWidth: 0, padding: "0 2px" }}
+            >
               <div
                 style={{
                   height: 200,
                   display: "flex",
                   alignItems: "end",
                   justifyContent: "center",
-                  gap: 4,
+                  gap: isDense ? 2 : 4,
                   borderBottom: "1px solid #e5e7eb",
                 }}
               >
                 <div
                   style={{
-                    width: "34%",
+                    width: "36%",
+                    maxWidth: 28,
+                    minWidth: 3,
                     height: pvHeight,
                     borderRadius: "4px 4px 0 0",
                     background: "#111827",
@@ -266,7 +340,9 @@ function DailyTrendChart({ items }: { items: DailyVisitStat[] }) {
                 />
                 <div
                   style={{
-                    width: "34%",
+                    width: "36%",
+                    maxWidth: 28,
+                    minWidth: 3,
                     height: uvHeight,
                     borderRadius: "4px 4px 0 0",
                     background: "#94a3b8",
@@ -278,11 +354,14 @@ function DailyTrendChart({ items }: { items: DailyVisitStat[] }) {
                 style={{
                   display: "block",
                   marginTop: 8,
+                  height: 18,
                   textAlign: "center",
                   fontSize: 12,
+                  whiteSpace: "nowrap",
+                  overflow: "visible",
                 }}
               >
-                {item.date.slice(5)}
+                {showLabel ? item.date.slice(5) : ""}
               </Text>
             </div>
           </Tooltip>
@@ -645,13 +724,20 @@ export default function AdminVisitsPage() {
     pageSize: 20,
     total: 0,
   });
+  const [activePreset, setActivePreset] = useState<DatePresetKey | null>(DEFAULT_DATE_PRESET);
+  const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(() =>
+    getPresetRange(DEFAULT_DATE_PRESET)
+  );
+  const [searchInput, setSearchInput] = useState("");
+  const [cleanupModalOpen, setCleanupModalOpen] = useState(false);
   const [clearBeforeDate, setClearBeforeDate] = useState<Dayjs | null>(null);
   const [clearing, setClearing] = useState(false);
-  const [filters, setFilters] = useState<VisitFilters>({});
+  const [filters, setFilters] = useState<VisitFilters>(() =>
+    buildDateFilters(getPresetRange(DEFAULT_DATE_PRESET))
+  );
   const { token } = useAdminAuth();
   const authFetch = useAuthFetch();
   const [messageApi, contextHolder] = message.useMessage();
-  const [form] = Form.useForm<VisitFilterValues>();
 
   const fetchVisits = useCallback(async (
     page = 1,
@@ -674,9 +760,6 @@ export default function AdminVisitsPage() {
       }
       if (nextFilters.q) {
         params.set("q", nextFilters.q);
-      }
-      if (nextFilters.path) {
-        params.set("path", nextFilters.path);
       }
       if (nextFilters.region) {
         params.set("region", nextFilters.region);
@@ -707,7 +790,7 @@ export default function AdminVisitsPage() {
     let cancelled = false;
     queueMicrotask(() => {
       if (!cancelled) {
-        void fetchVisits();
+        void fetchVisits(1, 20, buildDateFilters(getPresetRange(DEFAULT_DATE_PRESET)));
       }
     });
     return () => {
@@ -723,22 +806,48 @@ export default function AdminVisitsPage() {
     );
   };
 
-  const handleSearch = (values: VisitFilterValues) => {
-    const nextFilters = {
-      startDate: values.dateRange?.[0]?.format("YYYY-MM-DD"),
-      endDate: values.dateRange?.[1]?.format("YYYY-MM-DD"),
-      q: values.q?.trim() || undefined,
-      path: values.path?.trim() || undefined,
-      region: filters.region,
-    };
+  const handlePresetChange = (preset: DatePresetKey) => {
+    const nextRange = getPresetRange(preset);
+    setActivePreset(preset);
+    setDateRange(nextRange);
 
+    const nextFilters: VisitFilters = {
+      ...filters,
+      ...buildDateFilters(nextRange),
+    };
+    void fetchVisits(1, pagination.pageSize, nextFilters);
+  };
+
+  const handleRangeChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
+    const nextRange: [Dayjs, Dayjs] | null =
+      dates && dates[0] && dates[1] ? [dates[0], dates[1]] : null;
+    setDateRange(nextRange);
+    setActivePreset(detectDatePreset(nextRange));
+
+    const nextFilters: VisitFilters = {
+      ...filters,
+      ...buildDateFilters(nextRange),
+    };
+    void fetchVisits(1, pagination.pageSize, nextFilters);
+  };
+
+  const handleSearchSubmit = (value: string) => {
+    const trimmed = value.trim();
+    setSearchInput(value);
+
+    const nextFilters: VisitFilters = {
+      ...filters,
+      q: trimmed || undefined,
+    };
     void fetchVisits(1, pagination.pageSize, nextFilters);
   };
 
   const handleReset = () => {
-    const nextFilters = {};
-    form.resetFields();
-    void fetchVisits(1, pagination.pageSize, nextFilters);
+    const defaultRange = getPresetRange(DEFAULT_DATE_PRESET);
+    setActivePreset(DEFAULT_DATE_PRESET);
+    setDateRange(defaultRange);
+    setSearchInput("");
+    void fetchVisits(1, pagination.pageSize, buildDateFilters(defaultRange));
   };
 
   const handleRegionSelect = (region: string) => {
@@ -765,6 +874,8 @@ export default function AdminVisitsPage() {
       }
 
       messageApi.success(result.message || "统计数据已清理");
+      setClearBeforeDate(null);
+      setCleanupModalOpen(false);
       void fetchVisits(1, pagination.pageSize, filters);
     } catch (error) {
       messageApi.error(error instanceof Error ? error.message : "清理统计数据失败");
@@ -779,78 +890,128 @@ export default function AdminVisitsPage() {
     <>
       {contextHolder}
       <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "end",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
-          <div>
-            <Title level={2} style={{ margin: 0 }}>
+        <div className="memoir-admin-page-header memoir-visits-header">
+          <div className="memoir-visits-header-title">
+            <Title level={4} style={{ margin: 0 }}>
               访问统计
             </Title>
-            <Text type="secondary">只统计前台页面访问，不包含后台和接口请求。</Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              仅统计前台页面访问，不包含后台和接口请求
+            </Text>
           </div>
-          <Text type="secondary">
-            全站累计：PV {formatCompactNumber(stats?.total_pv || 0)} / UV{" "}
-            {formatCompactNumber(stats?.total_uv || 0)}
-          </Text>
+          <Space size={8} wrap>
+            <div className="memoir-visits-total-pill">
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                全站累计
+              </Text>
+              <Text strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
+                {formatCompactNumber(stats?.total_pv || 0)} PV
+              </Text>
+              <span style={{ color: "#d4d4d8" }}>/</span>
+              <Text strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
+                {formatCompactNumber(stats?.total_uv || 0)} UV
+              </Text>
+            </div>
+            <Button
+              icon={<DeleteOutlined />}
+              onClick={() => setCleanupModalOpen(true)}
+            >
+              清理数据
+            </Button>
+          </Space>
         </div>
 
-        <Card style={compactCardStyle} styles={{ body: { padding: 12 } }}>
-          <Row gutter={12} align="middle">
-            <Col flex="auto">
-              <Form
-                form={form}
-                onFinish={handleSearch}
+        <Card style={compactCardStyle} styles={{ body: { padding: "10px 12px" } }}>
+          <div className="memoir-visits-toolbar">
+            <div className="memoir-visits-toolbar-left">
+              <div
+                className="memoir-visits-date-presets"
+                role="group"
+                aria-label="快捷日期范围"
               >
-                <Row gutter={12} align="bottom">
-                  <Col xs={24} md={9} xl={7}>
-                    <Form.Item name="dateRange" style={{ marginBottom: 0 }}>
-                      <RangePicker
-                        placeholder={["开始日期", "结束日期"]}
-                        style={{ width: "100%" }}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} md={7} xl={6}>
-                    <Form.Item name="q" style={{ marginBottom: 0 }}>
-                      <Input
-                        allowClear
-                        placeholder="标题 / 路径 / IP / UA / 来源"
-                        prefix={<SearchOutlined />}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} md={5} xl={6}>
-                    <Form.Item name="path" style={{ marginBottom: 0 }}>
-                      <Input allowClear placeholder="/article/1" />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} md={3} xl={5}>
-                    <Form.Item style={{ marginBottom: 0 }}>
-                      <Space>
-                        <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
-                          筛选
-                        </Button>
-                        <Button icon={<ReloadOutlined />} onClick={handleReset}>
-                          重置
-                        </Button>
-                      </Space>
-                    </Form.Item>
-                  </Col>
-                </Row>
-              </Form>
-            </Col>
-            <Col>
-              <Space>
+                {DATE_PRESET_OPTIONS.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    className={`memoir-visits-preset-btn${
+                      activePreset === option.key ? " is-active" : ""
+                    }`}
+                    onClick={() => handlePresetChange(option.key)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <RangePicker
+                value={dateRange}
+                onChange={handleRangeChange}
+                placeholder={["开始日期", "结束日期"]}
+                disabledDate={(current) => Boolean(current && current > dayjs().endOf("day"))}
+                className="memoir-visits-range-picker"
+                allowClear
+              />
+            </div>
+
+            <div className="memoir-visits-toolbar-right">
+              {filters.region ? (
+                <Tag
+                  closable
+                  onClose={() => handleRegionSelect(filters.region!)}
+                  style={{
+                    margin: 0,
+                    height: 34,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    borderRadius: 6,
+                    flexShrink: 0,
+                  }}
+                >
+                  地区：{filters.region}
+                </Tag>
+              ) : null}
+              <Input.Search
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                onSearch={handleSearchSubmit}
+                allowClear
+                enterButton
+                placeholder="搜索标题、路径、IP、地区或来源"
+                className="memoir-visits-search"
+              />
+              <Tooltip title="重置筛选">
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={handleReset}
+                  aria-label="重置筛选"
+                />
+              </Tooltip>
+            </div>
+          </div>
+        </Card>
+
+        <Modal
+          title="清理访问统计"
+          open={cleanupModalOpen}
+          onCancel={() => setCleanupModalOpen(false)}
+          footer={null}
+          width={460}
+        >
+          <Space orientation="vertical" size={16} style={{ width: "100%", marginTop: 8 }}>
+            <div>
+              <Text strong style={{ display: "block", marginBottom: 4 }}>
+                按日期清理旧数据
+              </Text>
+              <Text type="secondary" style={{ display: "block", fontSize: 12, marginBottom: 10 }}>
+                删除所选日期 00:00 之前的历史访问统计记录。
+              </Text>
+              <div style={{ display: "flex", gap: 8 }}>
                 <DatePicker
-                  placeholder="清理此日期前"
+                  placeholder="选择截止日期"
                   value={clearBeforeDate}
                   onChange={setClearBeforeDate}
-                  style={{ width: 150 }}
+                  disabledDate={(current) => Boolean(current && current > dayjs().endOf("day"))}
+                  style={{ flex: 1 }}
                 />
                 <Popconfirm
                   title="确认清理旧统计？"
@@ -874,22 +1035,46 @@ export default function AdminVisitsPage() {
                     清理旧数据
                   </Button>
                 </Popconfirm>
-                <Popconfirm
-                  title="确认清空全部统计？"
-                  description="这个操作会删除所有访问统计数据，不能撤销。"
-                  okText="清空"
-                  cancelText="取消"
-                  okButtonProps={{ danger: true }}
-                  onConfirm={() => void clearVisits({ mode: "all" })}
-                >
-                  <Button danger icon={<DeleteOutlined />} loading={clearing}>
-                    清空全部
-                  </Button>
-                </Popconfirm>
-              </Space>
-            </Col>
-          </Row>
-        </Card>
+              </div>
+            </div>
+
+            <Divider style={{ margin: 0 }} />
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                padding: 12,
+                borderRadius: 8,
+                background: "#fef2f2",
+                border: "1px solid #fecaca",
+              }}
+            >
+              <div>
+                <Text strong style={{ display: "block", color: "#991b1b" }}>
+                  清空全部统计
+                </Text>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  将永久删除所有访问记录，此操作不可撤销。
+                </Text>
+              </div>
+              <Popconfirm
+                title="确认清空全部统计？"
+                description="这个操作会删除所有访问统计数据，不能撤销。"
+                okText="清空"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => void clearVisits({ mode: "all" })}
+              >
+                <Button danger icon={<DeleteOutlined />} loading={clearing}>
+                  清空全部
+                </Button>
+              </Popconfirm>
+            </div>
+          </Space>
+        </Modal>
 
         <Row gutter={[12, 12]}>
           <Col xs={24} sm={12} xl={6}>

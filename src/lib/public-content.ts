@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
@@ -280,6 +281,15 @@ export async function getPublicNowPageData(
   };
 }
 
+function shuffleItems<T>(items: T[]): T[] {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = randomInt(i + 1);
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
 export async function getPublicLinksPageData(): Promise<{
   friends: PublicLinkItem[];
   communities: PublicLinkItem[];
@@ -305,8 +315,12 @@ export async function getPublicLinksPageData(): Promise<{
   }));
 
   return {
-    friends: items.filter((item: (typeof items)[number]) => item.category === "friend"),
-    communities: items.filter((item: (typeof items)[number]) => item.category === "community"),
+    friends: shuffleItems(
+      items.filter((item: (typeof items)[number]) => item.category === "friend")
+    ),
+    communities: shuffleItems(
+      items.filter((item: (typeof items)[number]) => item.category === "community")
+    ),
   };
 }
 

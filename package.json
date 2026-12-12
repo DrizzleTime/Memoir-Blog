@@ -21,7 +21,7 @@
     "antd": "^6.7.3",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.4.2",
-    "exif-js": "^2.3.0",
+    "exifreader": "^4.58.0",
     "highlight.js": "^11.12.0",
     "jsonwebtoken": "^9.0.3",
     "next": "16.1.4",

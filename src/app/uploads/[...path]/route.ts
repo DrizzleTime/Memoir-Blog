@@ -5,6 +5,7 @@ import {
   getWebpPath,
   isConvertibleImage,
   isMemoirWebp,
+  readImageExif,
 } from "@/lib/webp";
 import fs from "fs";
 import path from "path";
@@ -34,18 +35,36 @@ const MIME_TYPES: Record<string, string> = {
   ".eot": "application/vnd.ms-fontobject",
 };
 
+function findOriginalPath(webpPath: string) {
+  const basePath = webpPath.slice(0, -WEBP_SUFFIX.length);
+  return CONVERTIBLE_EXTENSIONS.map((ext) => `${basePath}${ext}`).find(
+    (candidate) => fs.statSync(candidate, { throwIfNoEntry: false })?.isFile()
+  );
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path: pathSegments } = await params;
-  const requestedRelativePath = pathSegments.join("/");
-
   const uploadsDir = path.resolve(process.cwd(), "data", "uploads");
   let resolvedPath = path.resolve(uploadsDir, ...pathSegments);
   const relativeToUploads = path.relative(uploadsDir, resolvedPath);
   if (relativeToUploads.startsWith("..") || path.isAbsolute(relativeToUploads)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (request.nextUrl.searchParams.get("exif") === "1") {
+    const webpPath = isConvertibleImage(resolvedPath)
+      ? getWebpPath(resolvedPath)
+      : resolvedPath;
+    const exif = path.extname(webpPath).toLowerCase() === ".webp"
+      ? await readImageExif(webpPath)
+      : null;
+
+    return NextResponse.json(exif, {
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 
   // 如果请求的是图片文件（非 memoir.webp），检查是否有 WebP 版本
@@ -65,20 +84,15 @@ export async function GET(
   }
 
   if (!fs.existsSync(resolvedPath)) {
-    if (requestedRelativePath.endsWith(WEBP_SUFFIX)) {
-      const baseRelativePath = requestedRelativePath.slice(0, -WEBP_SUFFIX.length);
-      const candidates = CONVERTIBLE_EXTENSIONS.map(
-        (ext) => `${baseRelativePath}${ext}`
-      );
-
-      const existingRelativePath = candidates.find((relativePath) =>
-        fs.existsSync(path.join(uploadsDir, ...relativePath.split("/")))
-      );
-      if (existingRelativePath) {
+    if (isMemoirWebp(resolvedPath)) {
+      const originalPath = findOriginalPath(resolvedPath);
+      if (originalPath) {
+        const redirectPath = path.relative(uploadsDir, originalPath)
+          .split(path.sep).map(encodeURIComponent).join("/");
         return new NextResponse(null, {
           status: 302,
           headers: {
-            Location: `/uploads/${existingRelativePath}`,
+            Location: `/uploads/${redirectPath}`,
             "Cache-Control": "no-store",
           },
         });

@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import fs from "fs";
 import path from "path";
+import { formatExif, readExifTags } from "@/lib/exif";
 
 sharp.cache(false);
 sharp.concurrency(1);
@@ -40,6 +41,19 @@ export function isMemoirWebp(filePath: string): boolean {
   return filePath.endsWith(WEBP_SUFFIX);
 }
 
+async function readImageExifTags(filePath: string) {
+  try {
+    const { exif } = await sharp(filePath).metadata();
+    return exif ? readExifTags(exif) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function readImageExif(filePath: string) {
+  return formatExif(await readImageExifTags(filePath));
+}
+
 /**
  * 将图片转换为高质量有损 WebP 格式（quality=80）
  * @param inputPath 原始图片路径
@@ -70,6 +84,7 @@ export async function convertToWebp(
 
     await sharp(inputPath)
       .rotate()
+      .keepExif()
       .webp(webpOptions)
       .toFile(targetPath);
 

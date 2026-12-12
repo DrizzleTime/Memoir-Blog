@@ -42,7 +42,7 @@ export default async function AlbumsPage() {
                       NO COVER
                     </div>
                   )}
-                  <span className="absolute right-3 bottom-3 rounded-full bg-black/60 px-2.5 py-0.5 font-mono text-xs text-white backdrop-blur-sm">
+                  <span className="absolute right-3 bottom-3 rounded-full bg-black/60 px-2.5 py-0.5 font-mono text-xs text-white backdrop-blur-sm dark:bg-black/75 dark:text-[var(--accent)]">
                     {album.imageCount} 张
                   </span>
                 </div>

@@ -52,7 +52,7 @@ export function RootLayoutShell({
             </PageMain>
             <PageFooter>
               <div className="text-[var(--text-muted)]">
-                © {new Date().getFullYear()} {siteName}
+                © 2016-2027 {siteName}
               </div>
               <div className="flex items-center gap-5">
                 <Link

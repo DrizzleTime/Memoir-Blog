@@ -133,11 +133,11 @@ export default function ArticleEditorShell({
       ) : (
         <div
           className="memoir-admin-article-editor-body"
-          style={{ display: "flex", gap: 16, flex: 1, minHeight: 0, overflow: "hidden" }}
+          style={{ display: "flex", gap: 16, flex: 1, minHeight: 0 }}
         >
           <div
             className="memoir-admin-article-editor-main"
-            style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}
+            style={{ minWidth: 0, display: "flex", flexDirection: "column" }}
           >
             <MarkdownEditor
               value={content}

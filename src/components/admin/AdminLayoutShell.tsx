@@ -202,7 +202,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
+    <Layout style={{ minHeight: "100dvh" }}>
       {!isMobile && (
         <Sider
           trigger={null}
@@ -274,7 +274,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
         </Sider>
       )}
       <Layout
-        style={{ background: colorBgLayout, height: "100vh", overflow: "hidden" }}
+        style={{ background: colorBgLayout, height: "100dvh", overflow: "hidden" }}
       >
         <Header
           className="memoir-admin-header"
@@ -375,7 +375,9 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
             minHeight: 0,
           }}
         >
-          <div style={{ maxWidth: 1360, margin: "0 auto" }}>{children}</div>
+          <div className="memoir-admin-content-inner" style={{ maxWidth: 1360, margin: "0 auto" }}>
+            {children}
+          </div>
         </Content>
       </Layout>
       <Drawer

@@ -30,10 +30,10 @@ export function AIConfigCard({ form, saving, onSubmit }: AIConfigCardProps) {
         <Form.Item
           name="ai_endpoint"
           label="API 端点"
-          tooltip="OpenAI 兼容的 API 端点地址，如 https://api.openai.com/v1"
+          tooltip="支持 Responses API 的基础地址，系统会自动追加 /responses"
           rules={[{ required: true, message: "请输入 API 端点" }]}
         >
-          <Input placeholder="例如：https://api.openai.com/v1" />
+          <Input placeholder="例如 https://api.deepseek.com" />
         </Form.Item>
 
         <Form.Item
@@ -42,7 +42,7 @@ export function AIConfigCard({ form, saving, onSubmit }: AIConfigCardProps) {
           tooltip="要使用的 AI 模型名称"
           rules={[{ required: true, message: "请输入模型名称" }]}
         >
-          <Input placeholder="例如：gpt-4o-mini" />
+          <Input placeholder="例如 deepseek-flash" />
         </Form.Item>
 
         <Form.Item

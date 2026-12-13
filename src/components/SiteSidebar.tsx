@@ -46,7 +46,6 @@ const NAV_ITEMS = [
 export function SiteSidebar({ siteName, siteTagline }: SiteSidebarProps) {
   const pathname = usePathname();
   const isSearchActive = pathname === "/search";
-  const year = new Date().getFullYear();
 
   return (
     <>
@@ -148,7 +147,7 @@ export function SiteSidebar({ siteName, siteTagline }: SiteSidebarProps) {
             </Link>
           </div>
           <p className="text-xs text-[var(--text-muted)]">
-            © {year} {siteName}
+            © 2016-2027 {siteName}
           </p>
         </div>
         </div>

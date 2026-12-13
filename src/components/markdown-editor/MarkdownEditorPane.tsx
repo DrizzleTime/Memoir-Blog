@@ -50,6 +50,7 @@ export function MarkdownEditorPane({
           placeholder={placeholder}
           style={{
             flex: 1,
+            minHeight: 0,
             width: "100%",
             resize: "none",
             border: "none",

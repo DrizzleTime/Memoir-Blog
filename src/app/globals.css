@@ -507,6 +507,19 @@ body {
   box-shadow: none;
 }
 
+.memoir-admin-content-inner:has(> .memoir-admin-article-editor-page) {
+  height: 100%;
+}
+
+.memoir-admin-article-editor-body {
+  overflow: hidden;
+}
+
+.memoir-admin-article-editor-main {
+  flex: 1;
+  min-height: 0;
+}
+
 .memoir-admin .ant-card {
   border: 1px solid #e4e4e7;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
@@ -826,17 +839,6 @@ body {
     width: 100%;
   }
 
-  .memoir-admin .memoir-admin-article-editor {
-    min-height: auto !important;
-    overflow: visible;
-  }
-
-  .memoir-admin .memoir-admin-article-editor-page {
-    height: auto !important;
-    min-height: 100%;
-    overflow: visible !important;
-  }
-
   .memoir-admin .memoir-admin-article-editor-header {
     align-items: flex-start !important;
     flex-direction: column;
@@ -849,12 +851,12 @@ body {
 
   .memoir-admin .memoir-admin-article-editor-body {
     flex-direction: column;
-    min-height: auto !important;
-    overflow: visible !important;
+    overflow: auto;
   }
 
   .memoir-admin .memoir-admin-article-editor-main {
-    min-height: 520px !important;
+    flex: 0 0 100%;
+    min-height: 320px;
   }
 
   .memoir-admin .memoir-admin-article-editor-sidebar {
@@ -887,6 +889,11 @@ body {
     min-height: 220px;
     border-left: 0 !important;
     border-top: 1px solid #f0f0f0;
+  }
+
+  .memoir-admin-article-editor-main .memoir-markdown-editor-input-pane,
+  .memoir-admin-article-editor-main .memoir-markdown-editor-preview-pane {
+    min-height: 0;
   }
 
   .memoir-admin .memoir-admin-album-file-picker {

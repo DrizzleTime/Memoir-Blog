@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { scheduleCommentModeration } from "@/lib/comment-moderation";
 import { mapCommentResponse } from "@/lib/comments";
 import { commentUpdateSchema } from "@/lib/validation";
 import { revalidateCommentTarget } from "@/lib/revalidate";
@@ -22,7 +23,7 @@ export async function GET(_: NextRequest, { params }: RouteParams) {
     }
 
     const comment = await prisma.comment.findUnique({
-      where: { id: commentId },
+      where: { id: commentId, isApproved: true },
       include: { author: true },
     });
 
@@ -102,20 +103,14 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const data = result.data;
-    const updateData: { content?: string; isApproved?: boolean } = {};
-
-    if (data.content !== undefined) {
-      updateData.content = data.content;
-    }
-
-    if (data.is_approved !== undefined) {
-      updateData.isApproved = data.is_approved;
+    const { content } = result.data;
+    if (content === undefined || content === comment.content) {
+      return NextResponse.json(mapCommentResponse(comment));
     }
 
     const updatedComment = await prisma.comment.update({
       where: { id: commentId },
-      data: updateData,
+      data: { content },
       include: { author: true },
     });
 
@@ -123,6 +118,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       articleId: updatedComment.articleId,
       memoId: updatedComment.memoId,
     });
+    scheduleCommentModeration(updatedComment);
 
     return NextResponse.json(mapCommentResponse(updatedComment));
   } catch (error) {

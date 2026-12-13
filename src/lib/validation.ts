@@ -53,7 +53,6 @@ export const commentCreateSchema = z.object({
 
 export const commentUpdateSchema = z.object({
   content: z.string().min(1).optional(),
-  is_approved: z.boolean().optional(),
 });
 export type UserRegister = z.infer<typeof userRegisterSchema>;
 export type UserLogin = z.infer<typeof userLoginSchema>;

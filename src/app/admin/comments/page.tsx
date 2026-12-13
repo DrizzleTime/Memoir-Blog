@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Table, Button, Tag, Space, Popconfirm, message, Select, Typography, Tooltip, Input } from "antd";
+import { Table, Button, Tag, Space, Popconfirm, message, Select, Typography, Tooltip, Input, Switch } from "antd";
 import type { TablePaginationConfig } from "antd";
 import {
   CheckCircleOutlined,
@@ -57,6 +57,8 @@ export default function AdminCommentsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [batchDeleting, setBatchDeleting] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState<boolean | null>(null);
+  const [savingAiSetting, setSavingAiSetting] = useState(false);
   const { token } = useAdminAuth();
   const authFetch = useAuthFetch();
   const [messageApi, contextHolder] = message.useMessage();
@@ -106,6 +108,47 @@ export default function AdminCommentsPage() {
       cancelled = true;
     };
   }, [token, fetchComments]);
+
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+
+    async function loadModerationSettings() {
+      try {
+        const response = await authFetch("/api/admin/comments/settings", { signal: controller.signal });
+        if (!response.ok) throw new Error("获取评论审核设置失败");
+        const data = await response.json();
+        if (!controller.signal.aborted) setAiEnabled(data.ai_enabled);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          messageApi.error(error instanceof Error ? error.message : "获取评论审核设置失败");
+        }
+      }
+    }
+
+    void loadModerationSettings();
+    return () => controller.abort();
+  }, [authFetch, messageApi, token]);
+
+  const handleAiSettingChange = async (enabled: boolean) => {
+    setSavingAiSetting(true);
+    try {
+      const response = await authFetch("/api/admin/comments/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ai_enabled: enabled }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "保存评论审核设置失败");
+
+      setAiEnabled(data.ai_enabled);
+      messageApi.success(enabled ? "已开启 AI 评论审核" : "已关闭 AI 评论审核");
+    } catch (error) {
+      messageApi.error(error instanceof Error ? error.message : "保存评论审核设置失败");
+    } finally {
+      setSavingAiSetting(false);
+    }
+  };
 
   const handleApprove = async (id: number, approve: boolean) => {
     if (!token) return;
@@ -319,6 +362,18 @@ export default function AdminCommentsPage() {
         <Title level={4} style={{ margin: 0 }}>
           评论管理
         </Title>
+        <Tooltip title="开启后，评论先发布，AI 发现明显广告或引流时转为待审核。AI 参数可在系统设置中填写。">
+          <Space>
+            <label htmlFor="comment-ai-moderation">AI 审核</label>
+            <Switch
+              id="comment-ai-moderation"
+              checked={aiEnabled === true}
+              disabled={aiEnabled === null}
+              loading={savingAiSetting}
+              onChange={handleAiSettingChange}
+            />
+          </Space>
+        </Tooltip>
       </div>
 
       <Space className="memoir-admin-toolbar" style={{ marginBottom: 16 }} wrap>

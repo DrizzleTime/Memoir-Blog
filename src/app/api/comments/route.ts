@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserOptional } from "@/lib/auth";
+import { scheduleCommentModeration } from "@/lib/comment-moderation";
 import { mapCommentResponse } from "@/lib/comments";
 import { commentCreateSchema } from "@/lib/validation";
 import { revalidateCommentTarget } from "@/lib/revalidate";
@@ -165,9 +166,11 @@ export async function POST(request: NextRequest) {
       parentCommentContent: parentComment?.content,
     };
 
-    sendNewCommentNotifyToAdmin(notifyData).catch((err) => {
-      console.error("发送管理员通知失败:", err);
-    });
+    if (!currentUser) {
+      sendNewCommentNotifyToAdmin(notifyData).catch((err) => {
+        console.error("发送管理员通知失败:", err);
+      });
+    }
 
     if (parentComment) {
       const parentEmail = parentComment.author?.email || parentComment.guestEmail;
@@ -184,6 +187,7 @@ export async function POST(request: NextRequest) {
       articleId: comment.articleId,
       memoId: comment.memoId,
     });
+    scheduleCommentModeration(comment);
 
     return NextResponse.json(mapCommentResponse(comment), { status: 201 });
   } catch (error) {

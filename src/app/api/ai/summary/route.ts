@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getAiConfig } from "@/lib/ai-config";
 import { requireCurrentUser } from "@/lib/api-route";
 
 interface ResponsesResult {
@@ -44,38 +44,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const configs = await prisma.config.findMany({
-      where: {
-        key: {
-          in: ["ai_endpoint", "ai_model", "ai_api_key"],
-        },
-      },
-    });
-
-    const configMap = new Map<string, string>(
-      configs.map((config: (typeof configs)[number]) => [config.key, config.value])
-    );
-    const aiEndpoint = configMap.get("ai_endpoint")?.trim();
-    const aiModel = configMap.get("ai_model")?.trim();
-    const aiApiKey = configMap.get("ai_api_key")?.trim();
-
-    if (!aiEndpoint || !aiModel || !aiApiKey) {
+    const config = await getAiConfig();
+    if (!config) {
       return NextResponse.json(
         { detail: "AI 配置不完整，请先在系统设置中配置 AI 参数" },
         { status: 400 }
       );
     }
 
-    const apiUrl = `${aiEndpoint.replace(/\/+$/, "")}/responses`;
-
-    const aiResponse = await fetch(apiUrl, {
+    const aiResponse = await fetch(config.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${aiApiKey}`,
+        Authorization: `Bearer ${config.apiKey}`,
       },
       body: JSON.stringify({
-        model: aiModel,
+        model: config.model,
         instructions: SUMMARY_INSTRUCTIONS,
         input: content,
         max_output_tokens: 500,

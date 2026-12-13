@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAiConfig } from "@/lib/ai-config";
-import { AiResponseError, requestAiText } from "@/lib/ai-response";
+import { AiResponseError, requestAi } from "@/lib/ai-response";
 import { requireCurrentUser } from "@/lib/api-route";
 
 const SUMMARY_INSTRUCTIONS = `你是一个专业的文章摘要生成助手。请为用户提供的文章生成一个简洁的摘要。
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const summary = await requestAiText(config, {
+    const summary = await requestAi(config, {
       feature: "ARTICLE_SUMMARY",
       instructions: SUMMARY_INSTRUCTIONS,
       input: content,

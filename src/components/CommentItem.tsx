@@ -28,7 +28,7 @@ interface CommentItemProps {
   target: CommentTarget;
   replyingTo: number | null;
   onReply: (parentId: number | null) => void;
-  onReplySuccess: () => void | Promise<void>;
+  onReplySuccess: (comment: CommentResponse) => void;
 }
 
 export default function CommentItem({
@@ -96,10 +96,7 @@ export default function CommentItem({
               <CommentForm
                 target={target}
                 parentId={comment.id}
-                onSuccess={() => {
-                  onReply(null);
-                  onReplySuccess();
-                }}
+                onSuccess={onReplySuccess}
                 onCancel={() => onReply(null)}
               />
             </div>
@@ -189,10 +186,7 @@ export default function CommentItem({
                           <CommentForm
                             target={target}
                             parentId={reply.id}
-                            onSuccess={() => {
-                              onReply(null);
-                              onReplySuccess();
-                            }}
+                            onSuccess={onReplySuccess}
                             onCancel={() => onReply(null)}
                           />
                         </div>

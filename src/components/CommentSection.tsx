@@ -21,6 +21,22 @@ function countAllComments(list: CommentResponse[]): number {
   );
 }
 
+function insertComment(list: CommentResponse[], comment: CommentResponse): CommentResponse[] {
+  if (comment.parent_id === null) return [comment, ...list];
+
+  for (const item of list) {
+    const replies = item.id === comment.parent_id
+      ? [...item.replies, comment]
+      : insertComment(item.replies, comment);
+
+    if (replies !== item.replies) {
+      return list.map((entry) => entry === item ? { ...item, replies } : entry);
+    }
+  }
+
+  return list;
+}
+
 function getCommentApiPath(target: CommentTarget): string {
   return `/api/comments/${target.type}/${target.id}`;
 }
@@ -44,7 +60,7 @@ export default function CommentSection({
     setIsLoading(true);
 
     try {
-      const res = await fetch(getCommentApiPath(target));
+      const res = await fetch(getCommentApiPath(target), { priority: "high" });
       if (res.ok) {
         const data = await res.json();
         setComments(data);
@@ -73,10 +89,15 @@ export default function CommentSection({
     setIsExpanded(true);
   };
 
-  const handleSuccess = useCallback(async () => {
-    await loadComments();
+  const handleSuccess = useCallback((comment: CommentResponse) => {
+    if (comment.is_approved) {
+      setComments((current) => insertComment(current, comment));
+    }
+    if (comment.parent_id !== null) {
+      setReplyTo((current) => current === comment.parent_id ? null : current);
+    }
     setIsExpanded(true);
-  }, [loadComments]);
+  }, []);
 
   return (
     <section>

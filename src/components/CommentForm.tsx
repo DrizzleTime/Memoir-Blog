@@ -9,12 +9,12 @@ import {
   FormError,
 } from "@/components/ui";
 import { useUser } from "@/lib/use-user";
-import type { CommentTarget } from "@/types";
+import type { CommentResponse, CommentTarget } from "@/types";
 
 interface CommentFormProps {
   target: CommentTarget;
   parentId: number | null;
-  onSuccess: () => void | Promise<void>;
+  onSuccess: (comment: CommentResponse) => void;
   onCancel?: () => void;
 }
 
@@ -58,6 +58,7 @@ export default function CommentForm({
 
       const res = await fetch("/api/comments", {
         method: "POST",
+        priority: "high",
         headers,
         body: JSON.stringify({
           content: content.trim(),
@@ -77,9 +78,9 @@ export default function CommentForm({
         throw new Error(data.detail || "提交失败");
       }
 
+      const comment: CommentResponse = await res.json();
       setContent("");
-      setSubmitting(false);
-      void onSuccess();
+      onSuccess(comment);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "提交失败");
     } finally {

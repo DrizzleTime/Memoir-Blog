@@ -107,8 +107,6 @@ export default async function ArticleDetail({ params }: PageParams) {
     notFound();
   }
 
-  const wordCount = article.content.length;
-  const readingTime = Math.max(1, Math.ceil(wordCount / 300));
   const coverImage = resolveAbsoluteCoverImageUrl({
     coverImage: article.coverImage,
     content: article.content,
@@ -170,8 +168,6 @@ export default async function ArticleDetail({ params }: PageParams) {
                   </span>
                 </>
               ) : null}
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">约 {readingTime} 分钟阅读</span>
             </div>
 
             <Link

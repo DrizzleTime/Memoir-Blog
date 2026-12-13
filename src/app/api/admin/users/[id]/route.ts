@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { formatUserResponse, hashPassword } from "@/lib/auth";
 import { parseNumericId, requireCurrentUser } from "@/lib/api-route";
+import { revalidateAllArticles, revalidateArticlePages } from "@/lib/revalidate";
 
 export async function PUT(
   request: NextRequest,
@@ -58,6 +59,7 @@ export async function PUT(
         ...(password !== undefined && { passwordHash: hashPassword(password as string) }),
       },
     });
+    revalidateArticlePages();
 
     return NextResponse.json(formatUserResponse(updatedUser));
   } catch (error) {
@@ -92,6 +94,7 @@ export async function DELETE(
     await prisma.user.delete({
       where: { id: userId },
     });
+    revalidateAllArticles();
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {

@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { Avatar, Container, SectionTitle } from "@/components/ui";
 import { getSiteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "关于时雨",
   description: "时雨的个人介绍。江苏大学计算机技术硕士在读，关注后端开发、AI 基础设施与开源，维护私有云存储项目 Foxel。",

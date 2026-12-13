@@ -2,14 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { ReloadOutlined } from "@ant-design/icons";
-import { Alert, Button, Card, Flex, Select, Table, Tag } from "antd";
+import { Alert, Button, Card, Descriptions, Drawer, Flex, Select, Table, Tag, Typography } from "antd";
 import type { TableColumnsType } from "antd";
 import type { AiTrace } from "@/generated/prisma/browser";
 import type { AiTraceFeature } from "@/generated/prisma/enums";
 import { useAdminAuth, useAuthFetch } from "@/lib/admin-auth";
 import { formatDateTimeCN } from "@/lib/date";
 
-type TraceRow = Omit<AiTrace, "createdAt"> & { createdAt: string };
+type TraceRow = Omit<
+  AiTrace,
+  "createdAt" | "requestInstructions" | "requestInput" | "responseText"
+> & { createdAt: string };
+type TraceDetail = TraceRow &
+  Pick<AiTrace, "requestInstructions" | "requestInput" | "responseText">;
 type TracePage = { items: TraceRow[]; total: number };
 type TraceStatus = "success" | "failure";
 
@@ -18,7 +23,7 @@ const featureLabels: Record<AiTraceFeature, string> = {
   COMMENT_MODERATION: "评论审核",
 };
 
-const columns: TableColumnsType<TraceRow> = [
+const baseColumns: TableColumnsType<TraceRow> = [
   { title: "调用时间", dataIndex: "createdAt", width: 170, render: formatDateTimeCN },
   {
     title: "功能",
@@ -56,6 +61,65 @@ export default function AiTracesPage() {
   const [data, setData] = useState<TracePage>({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
+  const [selectedTrace, setSelectedTrace] = useState<TraceRow | null>(null);
+  const [traceDetail, setTraceDetail] = useState<TraceDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string>();
+
+  useEffect(() => {
+    if (!token || !selectedTrace) return;
+
+    const traceId = selectedTrace.id;
+    const controller = new AbortController();
+
+    async function loadTraceDetail() {
+      try {
+        const response = await authFetch(`/api/admin/ai-traces/${traceId}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("获取调用详情失败，请重试");
+        const detail: TraceDetail = await response.json();
+        if (!controller.signal.aborted) setTraceDetail(detail);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setDetailError(error instanceof Error ? error.message : "获取调用详情失败");
+        }
+      } finally {
+        if (!controller.signal.aborted) setDetailLoading(false);
+      }
+    }
+
+    void loadTraceDetail();
+    return () => controller.abort();
+  }, [authFetch, selectedTrace, token]);
+
+  function openTraceDetail(trace: TraceRow) {
+    setTraceDetail(null);
+    setDetailError(undefined);
+    setDetailLoading(true);
+    setSelectedTrace(trace);
+  }
+
+  function closeTraceDetail() {
+    setSelectedTrace(null);
+    setTraceDetail(null);
+    setDetailLoading(false);
+  }
+
+  const columns: TableColumnsType<TraceRow> = [
+    ...baseColumns,
+    {
+      title: "上下文",
+      key: "detail",
+      width: 90,
+      fixed: "right",
+      render: (_, row) => (
+        <Button type="link" onClick={() => openTraceDetail(row)}>
+          查看
+        </Button>
+      ),
+    },
+  ];
 
   useEffect(() => {
     if (!token) return;
@@ -120,7 +184,7 @@ export default function AiTracesPage() {
           rowKey="id"
           loading={loading}
           locale={{ emptyText: "暂无调用记录" }}
-          scroll={{ x: 1120 }}
+          scroll={{ x: 1210 }}
           pagination={{
             current: page,
             pageSize,
@@ -134,6 +198,60 @@ export default function AiTracesPage() {
           }}
         />
       )}
+      <Drawer
+        title="AI 调用详情"
+        open={selectedTrace !== null}
+        onClose={closeTraceDetail}
+        width={760}
+        destroyOnHidden
+      >
+        {detailError ? <Alert type="error" showIcon title={detailError} /> : null}
+        {detailLoading ? <Typography.Text type="secondary">正在加载详情…</Typography.Text> : null}
+        {traceDetail ? (
+          <Flex vertical gap={24}>
+            <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
+              <Descriptions.Item label="调用时间">{formatDateTimeCN(traceDetail.createdAt)}</Descriptions.Item>
+              <Descriptions.Item label="功能">
+                {traceDetail.commentId === null
+                  ? featureLabels[traceDetail.feature]
+                  : `${featureLabels[traceDetail.feature]} #${traceDetail.commentId}`}
+              </Descriptions.Item>
+              <Descriptions.Item label="模型">{traceDetail.model}</Descriptions.Item>
+              <Descriptions.Item label="状态">
+                <Tag color={traceDetail.succeeded ? "success" : "error"}>
+                  {traceDetail.succeeded ? "成功" : "失败"}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="耗时">{traceDetail.durationMs.toLocaleString()} ms</Descriptions.Item>
+              <Descriptions.Item label="HTTP">{renderCount(traceDetail.httpStatus)}</Descriptions.Item>
+              <Descriptions.Item label="输入 Token">{renderCount(traceDetail.inputTokens)}</Descriptions.Item>
+              <Descriptions.Item label="输出 Token">{renderCount(traceDetail.outputTokens)}</Descriptions.Item>
+              {traceDetail.error ? <Descriptions.Item label="失败原因" span={2}>{traceDetail.error}</Descriptions.Item> : null}
+            </Descriptions>
+            <TraceContext title="系统指令" value={traceDetail.requestInstructions} />
+            <TraceContext title="输入内容" value={traceDetail.requestInput} />
+            <TraceContext title="模型输出" value={traceDetail.responseText} />
+          </Flex>
+        ) : null}
+      </Drawer>
     </Card>
+  );
+}
+
+function TraceContext({ title, value }: { title: string; value: string | null }) {
+  return (
+    <section>
+      <Typography.Title level={5}>{title}</Typography.Title>
+      {value ? (
+        <Typography.Paragraph
+          copyable={{ text: value }}
+          style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginBottom: 0 }}
+        >
+          {value}
+        </Typography.Paragraph>
+      ) : (
+        <Typography.Text type="secondary">暂无记录</Typography.Text>
+      )}
+    </section>
   );
 }

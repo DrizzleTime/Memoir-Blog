@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import CommentSection from "@/components/CommentSection";
@@ -13,6 +13,10 @@ import {
 import { getSiteConfig, getSiteUrl, resolveSiteUrl } from "@/lib/site";
 
 export const revalidate = 3600;
+
+export function generateStaticParams() {
+  return [];
+}
 
 function resolveAbsoluteCoverImageUrl(input: {
   coverImage: string | null;
@@ -32,7 +36,12 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
   const { id } = await params;
   const articleId = parseInt(id, 10);
 
-  if (isNaN(articleId)) {
+  if (
+    articleId.toString() !== id ||
+    !Number.isInteger(articleId) ||
+    articleId <= 0 ||
+    articleId > 2147483647
+  ) {
     return { title: "文章未找到" };
   }
 
@@ -80,8 +89,12 @@ export default async function ArticleDetail({ params }: PageParams) {
   const { id } = await params;
   const articleId = parseInt(id, 10);
 
-  if (isNaN(articleId)) {
+  if (!Number.isInteger(articleId) || articleId <= 0 || articleId > 2147483647) {
     notFound();
+  }
+
+  if (articleId.toString() !== id) {
+    permanentRedirect(`/article/${articleId}`);
   }
 
   const [siteConfig, article, siteUrl] = await Promise.all([

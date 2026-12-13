@@ -1,9 +1,35 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
-export function revalidateArticle(articleId: number) {
+export const HOME_ARTICLES_CACHE_TAG = "public-home-articles";
+
+function expireHomeArticles() {
+  revalidateTag(HOME_ARTICLES_CACHE_TAG, { expire: 0 });
+}
+
+export function revalidateSiteConfig() {
+  revalidatePath("/");
+  revalidatePath("/article/[id]", "page");
+  revalidatePath("/about");
+}
+
+export function revalidateArticlePages() {
+  revalidatePath("/article/[id]", "page");
+}
+
+export function revalidateAllArticles() {
+  expireHomeArticles();
   revalidatePath("/");
   revalidatePath("/feed");
   revalidatePath("/sitemap.xml");
+  revalidateArticlePages();
+}
+
+export function revalidateArticle(articleId: number, affectsNavigation = false) {
+  expireHomeArticles();
+  revalidatePath("/");
+  revalidatePath("/feed");
+  revalidatePath("/sitemap.xml");
+  if (affectsNavigation) revalidateArticlePages();
   revalidatePath(`/article/${articleId}`);
 }
 

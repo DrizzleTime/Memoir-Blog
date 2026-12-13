@@ -1,10 +1,12 @@
 import { randomInt } from "node:crypto";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { buildPublishedArticleWhere } from "@/lib/article-status.server";
 import { buildPublicCommentTree } from "@/lib/comments";
 import { stripMarkdownImages } from "@/lib/markdown-image";
+import { HOME_ARTICLES_CACHE_TAG } from "@/lib/revalidate";
 import type {
   PublicArticleDetail,
   PublicArticleListItem,
@@ -76,16 +78,24 @@ function mapArticleNavigation(item: {
   };
 }
 
-export async function getPublicHomeArticles(
+export function getPublicHomeArticles(page: number, pageSize = DEFAULT_PAGE_SIZE) {
+  const currentPage = normalizePage(page);
+  if (pageSize === 20 && currentPage <= 5) {
+    return getCachedHomeArticles(currentPage, pageSize);
+  }
+
+  return queryPublicHomeArticles(currentPage, pageSize);
+}
+
+async function queryPublicHomeArticles(
   page: number,
-  pageSize = DEFAULT_PAGE_SIZE
+  pageSize: number
 ): Promise<{
   page: number;
   hasMore: boolean;
   articles: PublicArticleListItem[];
 }> {
-  const currentPage = normalizePage(page);
-  const offset = (currentPage - 1) * pageSize;
+  const offset = (page - 1) * pageSize;
   const homeVisibleArticleWhere: Prisma.ArticleWhereInput = {
     OR: [buildPublishedArticleWhere(), { status: "PRIVATE" }],
   };
@@ -117,7 +127,7 @@ export async function getPublicHomeArticles(
   const displayArticles = articles.slice(0, pageSize);
 
   return {
-    page: currentPage,
+    page,
     hasMore,
     articles: displayArticles.map((article: (typeof displayArticles)[number]) => {
       const displayAt = article.publishedAt || article.createdAt;
@@ -131,6 +141,11 @@ export async function getPublicHomeArticles(
     }),
   };
 }
+
+const getCachedHomeArticles = unstable_cache(queryPublicHomeArticles, ["public-home-articles"], {
+  revalidate: 300,
+  tags: [HOME_ARTICLES_CACHE_TAG],
+});
 
 export async function getPublicSearchPageData(
   query: string,

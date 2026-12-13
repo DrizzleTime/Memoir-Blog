@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Container } from "@/components/ui";
 import { HomeArticleList } from "@/components/HomeArticleList";
 import { getPublicHomeArticles } from "@/lib/public-content";
 import { getSiteConfig } from "@/lib/site";
-
-export const revalidate = 300;
 
 const HOME_PAGE_SIZE = 20;
 
@@ -20,6 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
+  // The production database is first available at runtime.
+  await connection();
+
   const [siteConfig, { articles, hasMore }] = await Promise.all([
     getSiteConfig(),
     getPublicHomeArticles(1, HOME_PAGE_SIZE),

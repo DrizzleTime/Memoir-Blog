@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
       return { article, historyCreated };
     });
 
-    revalidateArticle(article.id);
+    revalidateArticle(article.id, true);
 
     return NextResponse.json(
       {

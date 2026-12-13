@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, formatUserResponse } from "@/lib/auth";
 import { userUpdateSchema } from "@/lib/validation";
+import { revalidateArticlePages } from "@/lib/revalidate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -52,6 +53,7 @@ export async function PUT(request: NextRequest) {
         ...(updateData.bio !== undefined && { bio: updateData.bio }),
       },
     });
+    revalidateArticlePages();
 
     return NextResponse.json(formatUserResponse(updatedUser));
   } catch (error) {

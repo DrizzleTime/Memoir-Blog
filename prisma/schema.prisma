@@ -135,6 +135,9 @@ model AiTrace {
   inputTokens     Int?           @map("input_tokens")
   outputTokens    Int?           @map("output_tokens")
   error           String?
+  requestInstructions String?    @map("request_instructions") @db.Text
+  requestInput        String?    @map("request_input") @db.Text
+  responseText        String?    @map("response_text") @db.Text
   commentId       Int?           @map("comment_id")
   createdAt       DateTime       @default(now()) @map("created_at")
 

@@ -3,8 +3,6 @@ import "./globals.css";
 import { RootLayoutShell } from "@/components/RootLayoutShell";
 import { getMetadataBase, getSiteConfig } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-
 export async function generateMetadata(): Promise<Metadata> {
   const [siteConfig, metadataBase] = await Promise.all([
     getSiteConfig(),

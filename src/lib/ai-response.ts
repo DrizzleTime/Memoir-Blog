@@ -41,6 +41,7 @@ export async function requestAiText(
   let httpStatus: number | undefined;
   let usage: z.infer<typeof usageSchema> | undefined;
   let failure: string | undefined;
+  let responseText: string | undefined;
 
   try {
     const response = await fetch(config.url, {
@@ -69,17 +70,17 @@ export async function requestAiText(
       throw new AiResponseError("AI 未完成生成，请重试", 502);
     }
 
-    const text = outputSchema.parse(result.output ?? [])
+    responseText = outputSchema.parse(result.output ?? [])
       .filter((item) => item.type === "message")
       .flatMap((item) => item.content ?? [])
       .filter((part) => part.type === "output_text")
       .map((part) => part.text)
       .join("")
       .trim();
-    if (!text || (request.validateText && !request.validateText(text))) {
+    if (!responseText || (request.validateText && !request.validateText(responseText))) {
       throw new AiResponseError("AI 返回了无效的结果");
     }
-    return text;
+    return responseText;
   } catch (error) {
     if (error instanceof AiResponseError) {
       failure = error.message;
@@ -104,6 +105,9 @@ export async function requestAiText(
           inputTokens: usage?.input_tokens,
           outputTokens: usage?.output_tokens,
           error: failure,
+          requestInstructions: request.instructions,
+          requestInput: request.input,
+          responseText,
           createdAt,
         },
       });

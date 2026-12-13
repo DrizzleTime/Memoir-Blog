@@ -3,7 +3,7 @@ import { Container } from "@/components/ui";
 import { NowMemoList } from "@/components/NowMemoList";
 import { getPublicNowPageData } from "@/lib/public-content";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 const NOW_PAGE_SIZE = 10;
 

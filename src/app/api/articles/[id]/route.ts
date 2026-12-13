@@ -174,7 +174,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return { updatedArticle, historyCreated };
     });
 
-    revalidateArticle(articleId);
+    const navigationChanged =
+      article.status !== updatedArticle.status ||
+      article.publishedAt?.getTime() !== updatedArticle.publishedAt?.getTime();
+    revalidateArticle(articleId, navigationChanged);
 
     return NextResponse.json({
       id: updatedArticle.id,
@@ -242,7 +245,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       where: { id: articleId },
     });
 
-    revalidateArticle(articleId);
+    revalidateArticle(articleId, true);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {

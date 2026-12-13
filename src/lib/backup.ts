@@ -1,5 +1,12 @@
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { clearSiteConfigCache } from "@/lib/site";
+import {
+  revalidateAlbums,
+  revalidateAllArticles,
+  revalidateLinks,
+  revalidateMemos,
+  revalidateSiteConfig,
+} from "@/lib/revalidate";
 
 const BACKUP_VERSION = 1;
 const APP_NAME = "memoir";
@@ -118,6 +125,11 @@ export async function restoreBackupPayload(
   });
 
   clearSiteConfigCache();
+  revalidateSiteConfig();
+  revalidateAllArticles();
+  revalidateMemos();
+  revalidateLinks();
+  revalidateAlbums();
 
   return result;
 }

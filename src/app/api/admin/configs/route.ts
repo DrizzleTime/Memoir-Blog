@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUser } from "@/lib/api-route";
 import { clearSiteConfigCache, isSiteConfigKey } from "@/lib/site";
+import { revalidateSiteConfig } from "@/lib/revalidate";
 
 function refreshSiteConfigIfNeeded(shouldRefresh: boolean) {
   if (!shouldRefresh) return;
 
   clearSiteConfigCache();
+  revalidateSiteConfig();
 }
 
 export async function GET(request: NextRequest) {

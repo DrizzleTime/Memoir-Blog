@@ -1,6 +1,6 @@
 import { after } from "next/server";
-import { z } from "zod";
 import { getAiConfig } from "@/lib/ai-config";
+import { requestAiText } from "@/lib/ai-response";
 import { prisma } from "@/lib/prisma";
 import { revalidateCommentTarget } from "@/lib/revalidate";
 
@@ -13,14 +13,6 @@ const MODERATION_INSTRUCTIONS = `你是博客评论的垃圾广告审核员。�
 简短、信息量少、表情、普通问候或致谢、随意的昵称、正常署名、填写个人主页或分享有用链接均不是垃圾广告的依据。例如「谢谢」「路过」「👍」应通过，普通链接或联系方式本身也不足以判定为广告。只有在看得出明确的推广、引流或欺诈意图时才送审，拿不准就放行。
 
 只输出 ALLOW 或 REVIEW，不要添加任何说明。`;
-
-const moderationResponseSchema = z.object({
-  status: z.literal("completed"),
-  output: z.array(z.object({
-    type: z.string(),
-    content: z.array(z.object({ type: z.string(), text: z.string().optional() })).optional(),
-  })),
-});
 
 type CommentForModeration = {
   id: number;
@@ -52,38 +44,19 @@ export function scheduleCommentModeration(comment: CommentForModeration) {
       const config = await getAiConfig();
       if (!config) throw new Error("AI 配置不完整");
 
-      const response = await fetch(config.url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${config.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: config.model,
-          instructions: MODERATION_INSTRUCTIONS,
-          input: JSON.stringify({
-            content: comment.content,
-            nickname: comment.author?.nickname || comment.author?.username || comment.guestName,
-            website: comment.guestWebsite,
-          }),
-          max_output_tokens: 500,
-          store: false,
+      const verdict = await requestAiText(config, {
+        feature: "COMMENT_MODERATION",
+        commentId: comment.id,
+        instructions: MODERATION_INSTRUCTIONS,
+        input: JSON.stringify({
+          content: comment.content,
+          nickname: comment.author?.nickname || comment.author?.username || comment.guestName,
+          website: comment.guestWebsite,
         }),
         signal: AbortSignal.timeout(20_000),
+        validateText: (text) => text === "ALLOW" || text === "REVIEW",
       });
-      if (!response.ok) throw new Error(`AI 服务返回 HTTP ${response.status}`);
-
-      const result = moderationResponseSchema.parse(await response.json());
-      const verdict = result.output
-        .filter((item) => item.type === "message")
-        .flatMap((item) => item.content ?? [])
-        .filter((part) => part.type === "output_text")
-        .map((part) => part.text)
-        .join("")
-        .trim();
-
       if (verdict === "ALLOW") return;
-      if (verdict !== "REVIEW") throw new Error("AI 返回了无效的审核结果");
 
       // Only apply the result to the version that was sent to AI.
       const updated = await prisma.comment.updateMany({

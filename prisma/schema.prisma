@@ -120,6 +120,28 @@ model Config {
   @@map("configs")
 }
 
+enum AiTraceFeature {
+  ARTICLE_SUMMARY
+  COMMENT_MODERATION
+}
+
+model AiTrace {
+  id              Int            @id @default(autoincrement())
+  feature         AiTraceFeature
+  model           String
+  succeeded       Boolean
+  durationMs      Int            @map("duration_ms")
+  httpStatus      Int?           @map("http_status")
+  inputTokens     Int?           @map("input_tokens")
+  outputTokens    Int?           @map("output_tokens")
+  error           String?
+  commentId       Int?           @map("comment_id")
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  @@index([createdAt, id])
+  @@map("ai_traces")
+}
+
 model Link {
   id        Int      @id @default(autoincrement())
   name      String

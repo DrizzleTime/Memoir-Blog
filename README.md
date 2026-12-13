@@ -238,6 +238,12 @@ bunx prisma generate
 bunx prisma db execute --file prisma/manual-migrations/20261213_remove_link_sort_order.sql
 ```
 
+已有数据库首次启用 AI Trace 时，执行以下迁移以创建调用记录表。
+
+```bash
+bunx prisma db execute --file prisma/manual-migrations/20261213_add_ai_traces.sql
+```
+
 ### 初始化首个用户
 
 使用安装页时不需要手动调用这个接口。

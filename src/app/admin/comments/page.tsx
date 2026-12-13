@@ -59,13 +59,14 @@ export default function AdminCommentsPage() {
   const [batchDeleting, setBatchDeleting] = useState(false);
   const [aiEnabled, setAiEnabled] = useState<boolean | null>(null);
   const [savingAiSetting, setSavingAiSetting] = useState(false);
+  const { current: currentPage, pageSize } = pagination;
   const { token } = useAdminAuth();
   const authFetch = useAuthFetch();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const fetchComments = useCallback(async (page = 1, pageSize = 10, status?: string, query?: string) => {
+  const fetchComments = useCallback(async (page = 1, pageSize = 10, status?: string, query?: string, showLoading = true) => {
     if (!token) return;
-    setLoading(true);
+    if (showLoading) setLoading(true);
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -92,7 +93,7 @@ export default function AdminCommentsPage() {
     } catch (error) {
       messageApi.error(error instanceof Error ? error.message : "获取数据失败");
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [authFetch, messageApi, token]);
 
@@ -129,6 +130,22 @@ export default function AdminCommentsPage() {
     void loadModerationSettings();
     return () => controller.abort();
   }, [authFetch, messageApi, token]);
+
+  useEffect(() => {
+    if (!token || aiEnabled !== true) return;
+
+    const interval = window.setInterval(() => {
+      void fetchComments(
+        currentPage,
+        pageSize,
+        filterStatus,
+        searchQuery,
+        false
+      );
+    }, 5000);
+
+    return () => window.clearInterval(interval);
+  }, [aiEnabled, currentPage, fetchComments, filterStatus, pageSize, searchQuery, token]);
 
   const handleAiSettingChange = async (enabled: boolean) => {
     setSavingAiSetting(true);

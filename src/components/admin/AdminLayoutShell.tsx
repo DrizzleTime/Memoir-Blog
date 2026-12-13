@@ -33,6 +33,7 @@ import {
   HomeOutlined,
   DatabaseOutlined,
   BarChartOutlined,
+  RobotOutlined,
   GithubOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
@@ -52,6 +53,7 @@ type AdminRouteItem = {
 const routeItems: AdminRouteItem[] = [
   { key: "/admin", icon: <DashboardOutlined />, label: "仪表盘", group: "概览" },
   { key: "/admin/visits", icon: <BarChartOutlined />, label: "访问统计", group: "概览" },
+  { key: "/admin/ai-traces", icon: <RobotOutlined />, label: "AI Trace", group: "概览" },
   { key: "/admin/articles", icon: <FileTextOutlined />, label: "文章管理", group: "内容" },
   { key: "/admin/memos", icon: <MessageOutlined />, label: "动态管理", group: "内容" },
   { key: "/admin/categories", icon: <AppstoreOutlined />, label: "分类管理", group: "内容" },

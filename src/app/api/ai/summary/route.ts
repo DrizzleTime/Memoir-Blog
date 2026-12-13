@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAiConfig } from "@/lib/ai-config";
+import { AiResponseError, requestAiText } from "@/lib/ai-response";
 import { requireCurrentUser } from "@/lib/api-route";
-
-interface ResponsesResult {
-  status?: string;
-  output?: Array<{
-    type: string;
-    content?: Array<{ type: string; text?: string }>;
-  }>;
-}
 
 const SUMMARY_INSTRUCTIONS = `你是一个专业的文章摘要生成助手。请为用户提供的文章生成一个简洁的摘要。
 
@@ -52,56 +45,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const aiResponse = await fetch(config.url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${config.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: config.model,
-        instructions: SUMMARY_INSTRUCTIONS,
-        input: content,
-        max_output_tokens: 500,
-        store: false,
-      }),
+    const summary = await requestAiText(config, {
+      feature: "ARTICLE_SUMMARY",
+      instructions: SUMMARY_INSTRUCTIONS,
+      input: content,
     });
-
-    if (!aiResponse.ok) {
-      console.error("AI Responses API HTTP error:", aiResponse.status);
-      return NextResponse.json(
-        { detail: "AI 服务调用失败，请检查配置是否正确" },
-        { status: 502 }
-      );
-    }
-
-    const aiResult: ResponsesResult = await aiResponse.json();
-    if (aiResult.status !== "completed") {
-      console.error("AI Responses API generation status:", aiResult.status);
-      return NextResponse.json(
-        { detail: "AI 未完成摘要生成，请重试" },
-        { status: 502 }
-      );
-    }
-
-    const summary = aiResult.output
-      ?.filter((item) => item.type === "message")
-      .flatMap((item) => item.content ?? [])
-      .filter((part) => part.type === "output_text")
-      .map((part) => part.text)
-      .join("")
-      .trim();
-
-    if (!summary) {
-      return NextResponse.json(
-        { detail: "AI 未能生成有效的摘要" },
-        { status: 500 }
-      );
-    }
 
     return NextResponse.json({ summary });
   } catch (error) {
     console.error("Generate summary error:", error);
+    if (error instanceof AiResponseError) {
+      return NextResponse.json({ detail: error.message }, { status: error.status });
+    }
     return NextResponse.json(
       { detail: "服务器内部错误" },
       { status: 500 }

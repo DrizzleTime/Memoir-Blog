@@ -78,7 +78,8 @@ export default function CommentForm({
       }
 
       setContent("");
-      await onSuccess();
+      setSubmitting(false);
+      void onSuccess();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "提交失败");
     } finally {

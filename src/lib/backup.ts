@@ -147,15 +147,18 @@ function normalizeTables(tables: BackupTables): BackupTables {
   return Object.fromEntries(
     TABLE_NAMES.map((tableName) => [
       tableName,
-      tables[tableName].map((row) => normalizeDates(tableName, row)),
+      tables[tableName].map((row) => normalizeRow(tableName, row)),
     ])
   ) as BackupTables;
 }
 
-function normalizeDates(tableName: BackupTableName, row: unknown) {
+function normalizeRow(tableName: BackupTableName, row: unknown) {
   if (!row || typeof row !== "object") return row;
 
   const normalized = { ...(row as Record<string, unknown>) };
+  if (tableName === "links") {
+    delete normalized.sortOrder;
+  }
   for (const field of DATE_FIELDS[tableName]) {
     if (typeof normalized[field] === "string") {
       normalized[field] = new Date(normalized[field]);

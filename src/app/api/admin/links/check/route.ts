@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
         url: true,
         isActive: true,
       },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
 
     const items = await checkLinks(links);

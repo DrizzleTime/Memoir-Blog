@@ -31,7 +31,7 @@ const NAV_ITEMS = [
   },
   {
     href: "/links",
-    label: "友链",
+    label: "友邻",
     en: "Links",
     match: (p: string) => p === "/links",
   },

@@ -103,7 +103,7 @@ export function LinksToolbar({
         {activeInvalidCount > 0 && (
           <Popconfirm
             title={`确定要关闭 ${activeInvalidCount} 个失效链接吗？`}
-            description="关闭后这些链接将不会在前台友情链接页展示。"
+            description="关闭后这些链接将不会在前台友邻页展示。"
             onConfirm={onDeactivateInvalid}
             okText="确定"
             cancelText="取消"

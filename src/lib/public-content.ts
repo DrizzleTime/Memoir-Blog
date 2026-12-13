@@ -303,7 +303,6 @@ export async function getPublicLinksPageData(): Promise<{
       avatarUrl: true,
       category: true,
     },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
   });
 
   const items = links.map((link: (typeof links)[number]) => ({

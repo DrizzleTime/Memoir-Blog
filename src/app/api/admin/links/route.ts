@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     const links = await prisma.link.findMany({
       where,
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
 
     return NextResponse.json(links);
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, url, avatarUrl, category, sortOrder, isActive } = body;
+    const { name, url, avatarUrl, category, isActive } = body;
 
     if (!name || !url) {
       return NextResponse.json(
@@ -69,7 +69,6 @@ export async function POST(request: NextRequest) {
         url,
         avatarUrl: avatarUrl || null,
         category: category || "friend",
-        sortOrder: sortOrder ?? 0,
         isActive: isActive ?? true,
       },
     });

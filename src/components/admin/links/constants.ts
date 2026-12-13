@@ -4,6 +4,6 @@ export const LINK_STATUS_OPTIONS = [
 ];
 
 export const LINK_CATEGORY_OPTIONS = [
-  { value: "friend", label: "友链" },
+  { value: "friend", label: "友邻" },
   { value: "community", label: "组织" },
 ];

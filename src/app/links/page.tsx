@@ -6,7 +6,7 @@ import { getSiteConfig } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "友情链接",
+  title: "友邻",
   description: "朋友与组织的链接收录页。",
   alternates: {
     canonical: "/links",
@@ -97,7 +97,7 @@ export default async function LinksPage() {
         {friends.length > 0 ? (
           <LinkGrid items={friends} />
         ) : (
-          <MutedText className="text-sm">暂无友链。</MutedText>
+          <MutedText className="text-sm">暂无友邻。</MutedText>
         )}
       </section>
 
@@ -116,7 +116,7 @@ export default async function LinksPage() {
 
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-6">
         <h3 className="font-serif text-base font-semibold text-[var(--text-primary)]">
-          交换友链
+          交换链接
         </h3>
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
           如果你也喜欢写作与记录，欢迎发送站点名称、链接与头像地址至{" "}
@@ -129,7 +129,7 @@ export default async function LinksPage() {
           。
         </p>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
-          注：会不定期检查友链状态，长期无法访问或已失效的链接将会被删除。
+          注：会不定期检查链接状态，长期无法访问或已失效的链接将会被删除。
         </p>
       </section>
     </Container>

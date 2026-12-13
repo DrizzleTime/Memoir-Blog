@@ -14,7 +14,7 @@ Memoir 是一个面向个人内容沉淀的自托管博客与记录系统。
 
 </div>
 
-Memoir 把长文章、短记录、相册、友链、评论、文件和访问统计放在同一个后台里管理，适合长期维护个人站点。
+Memoir 把长文章、短记录、相册、友邻、评论、文件和访问统计放在同一个后台里管理，适合长期维护个人站点。
 
 ## 目录
 
@@ -35,7 +35,7 @@ Memoir 把长文章、短记录、相册、友链、评论、文件和访问统�
 - 写作和发布个人文章
 - 记录短内容、近况或碎片想法
 - 管理公开相册和站点图片
-- 维护友链和个人页面
+- 维护友邻和个人页面
 - 查看站点访问情况
 - 通过 Docker 快速部署自己的内容站点
 
@@ -49,7 +49,7 @@ Memoir 把长文章、短记录、相册、友链、评论、文件和访问统�
 | `/admin/login` | 后台登录 |
 | `/search` | 搜索页 |
 | `/albums` | 相册页 |
-| `/links` | 友链页 |
+| `/links` | 友邻页 |
 | `/now` | 近况页 |
 
 ## 功能
@@ -95,7 +95,7 @@ Memoir 把长文章、短记录、相册、友链、评论、文件和访问统�
 
 | 能力 | 说明 |
 | --- | --- |
-| 友链 | 管理与有效性检查 |
+| 友邻 | 管理与有效性检查 |
 | 统计 | 访问日志、设备、浏览器、系统、地区 |
 | 输出 | RSS Feed、sitemap、robots.txt |
 | 元数据 | canonical、Open Graph |
@@ -232,6 +232,12 @@ bunx prisma db push
 bunx prisma generate
 ```
 
+已有数据库在升级到移除链接排序字段的版本时，需在启动新版本前执行以下迁移。迁移会删除旧的排序值并保留链接记录。
+
+```bash
+bunx prisma db execute --file prisma/manual-migrations/20261213_remove_link_sort_order.sql
+```
+
 ### 初始化首个用户
 
 使用安装页时不需要手动调用这个接口。
@@ -290,7 +296,7 @@ http://localhost:3000
 │   │   ├── api/               # API 路由
 │   │   ├── article/[id]/      # 文章详情
 │   │   ├── albums/            # 相册页面
-│   │   ├── links/             # 友链页面
+│   │   ├── links/             # 友邻页面
 │   │   └── now/               # 近况页面
 │   ├── components/            # React 组件
 │   ├── generated/prisma/      # Prisma 生成代码
@@ -330,7 +336,7 @@ bunx prisma generate
 | `DELETE` | `/api/articles/[id]` | 删除文章 |
 | `GET` | `/api/articles/my` | 获取我的文章 |
 | `GET` | `/api/memos` | 获取公开备忘 |
-| `GET` | `/api/links` | 获取公开友链 |
+| `GET` | `/api/links` | 获取公开链接 |
 
 ### 评论
 

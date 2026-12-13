@@ -102,7 +102,6 @@ export default function AdminLinksPage() {
     form.resetFields();
     form.setFieldsValue({
       category: "friend",
-      sortOrder: 0,
       isActive: true,
     });
     setModalOpen(true);
@@ -115,7 +114,6 @@ export default function AdminLinksPage() {
       url: link.url,
       avatarUrl: link.avatarUrl || undefined,
       category: link.category,
-      sortOrder: link.sortOrder,
       isActive: link.isActive,
     });
     setModalOpen(true);
@@ -299,13 +297,6 @@ export default function AdminLinksPage() {
           {LINK_CATEGORY_OPTIONS.find((option) => option.value === category)?.label || category}
         </Tag>
       ),
-    },
-    {
-      title: "排序",
-      dataIndex: "sortOrder",
-      key: "sortOrder",
-      width: 80,
-      align: "center" as const,
     },
     {
       title: "状态",

@@ -6,7 +6,6 @@ export interface LinkItem {
   url: string;
   avatarUrl: string | null;
   category: string;
-  sortOrder: number;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -29,6 +28,5 @@ export interface LinkFormValues {
   url: string;
   avatarUrl?: string;
   category: string;
-  sortOrder: number;
   isActive: boolean;
 }

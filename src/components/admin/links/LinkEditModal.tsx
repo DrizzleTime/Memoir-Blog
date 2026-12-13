@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormInstance } from "antd";
-import { Button, Form, Input, InputNumber, Modal, Select, Space, Switch } from "antd";
+import { Button, Form, Input, Modal, Select, Space, Switch } from "antd";
 import { LINK_CATEGORY_OPTIONS } from "@/components/admin/links/constants";
 import type { LinkFormValues, LinkItem } from "@/components/admin/links/types";
 
@@ -58,9 +58,6 @@ export function LinkEditModal({
           rules={[{ required: true, message: "请选择分类" }]}
         >
           <Select options={LINK_CATEGORY_OPTIONS} />
-        </Form.Item>
-        <Form.Item name="sortOrder" label="排序（数字越小越靠前）">
-          <InputNumber min={0} max={9999} style={{ width: "100%" }} />
         </Form.Item>
         <Form.Item name="isActive" label="启用" valuePropName="checked">
           <Switch />

@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
     const links = await prisma.link.findMany({
       where,
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: {
         id: true,
         name: true,

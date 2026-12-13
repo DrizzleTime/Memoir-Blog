@@ -57,7 +57,7 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { name, url, avatarUrl, category, sortOrder, isActive } = body;
+    const { name, url, avatarUrl, category, isActive } = body;
 
     if (!name || !url) {
       return NextResponse.json(
@@ -73,7 +73,6 @@ export async function PUT(
         url,
         avatarUrl: avatarUrl || null,
         category: category || "friend",
-        sortOrder: sortOrder ?? 0,
         isActive: isActive ?? true,
       },
     });

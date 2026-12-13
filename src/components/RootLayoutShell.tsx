@@ -65,7 +65,7 @@ export function RootLayoutShell({
                   href="/links"
                   className="transition-colors hover:text-[var(--accent)]"
                 >
-                  友链
+                  友邻
                 </Link>
                 <Link
                   href="/about"

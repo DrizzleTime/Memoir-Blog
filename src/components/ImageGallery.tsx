@@ -156,7 +156,7 @@ export default function ImageGallery({
       </div>
 
       {images.length > 1 && (
-        <div className="pt-2 flex gap-1.5 sm:gap-2 overflow-x-auto pb-2 px-1 scrollbar-thin">
+        <div className="pt-2 flex justify-center-safe gap-1.5 sm:gap-2 overflow-x-auto pb-2 px-1 scrollbar-thin">
           {images.map((image, index) => (
             <button
               key={index}

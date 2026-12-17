@@ -25,10 +25,10 @@ export interface AIConfigFormValues {
   ai_api_key: string;
 }
 
-export interface FeishuConfigFormValues {
-  feishu_app_id: string;
-  feishu_app_secret: string;
-  feishu_verification_token: string;
+export interface QQConfigFormValues {
+  qq_app_id: string;
+  qq_app_secret: string;
+  qq_user_openid?: string;
 }
 
 export interface EmailConfigFormValues {

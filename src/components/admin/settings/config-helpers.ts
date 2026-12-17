@@ -3,7 +3,7 @@ import type {
   ConfigItem,
   ConfigMutationItem,
   EmailConfigFormValues,
-  FeishuConfigFormValues,
+  QQConfigFormValues,
   SiteConfigFormValues,
 } from "@/components/admin/settings/types";
 
@@ -17,6 +17,9 @@ export const RESERVED_CONFIG_KEYS = [
   "ai_endpoint",
   "ai_model",
   "ai_api_key",
+  "qq_app_id",
+  "qq_app_secret",
+  "qq_user_openid",
   "feishu_app_id",
   "feishu_app_secret",
   "feishu_verification_token",
@@ -61,11 +64,11 @@ export function getAiConfigValues(configs: ConfigItem[]): AIConfigFormValues {
   };
 }
 
-export function getFeishuConfigValues(configs: ConfigItem[]): FeishuConfigFormValues {
+export function getQQConfigValues(configs: ConfigItem[]): QQConfigFormValues {
   return {
-    feishu_app_id: getConfigValue(configs, "feishu_app_id"),
-    feishu_app_secret: getConfigValue(configs, "feishu_app_secret"),
-    feishu_verification_token: getConfigValue(configs, "feishu_verification_token"),
+    qq_app_id: getConfigValue(configs, "qq_app_id"),
+    qq_app_secret: getConfigValue(configs, "qq_app_secret"),
+    qq_user_openid: getConfigValue(configs, "qq_user_openid"),
   };
 }
 
@@ -90,14 +93,14 @@ export function buildAiConfigItems(values: AIConfigFormValues): ConfigMutationIt
   ];
 }
 
-export function buildFeishuConfigItems(values: FeishuConfigFormValues): ConfigMutationItem[] {
+export function buildQQConfigItems(values: QQConfigFormValues): ConfigMutationItem[] {
   return [
-    { key: "feishu_app_id", value: values.feishu_app_id, description: "飞书应用 App ID" },
-    { key: "feishu_app_secret", value: values.feishu_app_secret, description: "飞书应用 App Secret" },
+    { key: "qq_app_id", value: values.qq_app_id.trim(), description: "QQ 机器人 AppID" },
+    { key: "qq_app_secret", value: values.qq_app_secret.trim(), description: "QQ 机器人 AppSecret" },
     {
-      key: "feishu_verification_token",
-      value: values.feishu_verification_token,
-      description: "飞书事件订阅 Verification Token",
+      key: "qq_user_openid",
+      value: values.qq_user_openid?.trim() ?? "",
+      description: "允许发布动态的 QQ 用户 OpenID",
     },
   ];
 }

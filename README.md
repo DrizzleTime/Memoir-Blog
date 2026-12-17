@@ -107,8 +107,17 @@ Memoir 把长文章、短记录、相册、友邻、评论、文件和访问统�
 | 初始化 | 首个管理员初始化 |
 | 登录 | 后台会话 |
 | 用户 | 用户管理 |
-| 配置 | 站点、邮件、飞书、AI 配置 |
+| 配置 | 站点、邮件、QQ 机器人、AI 配置 |
 | 运维 | 数据备份与恢复 |
+
+### QQ 机器人发布动态
+
+1. 按 [QQ 机器人接入指南](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/getting-started.html) 创建机器人，在后台「系统配置 → QQ 机器人配置」保存 AppID 和 AppSecret，首次可先留空发布者 OpenID。
+2. 在 QQ 开放平台配置 [Webhook](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/event-emit/webhook.html)，填写 `https://你的域名/api/integrations/qq/events`，订阅单聊事件 `C2C_MESSAGE_CREATE`。反向代理需保留原始请求体以及 `X-Bot-Appid`、`X-Signature-Ed25519`、`X-Signature-Timestamp` 请求头。
+3. 用自己的 QQ 私聊机器人发送 `/openid`，在服务端日志中查找 `[qq] 单聊发送者 OpenID:`，核对后将该值（不是 QQ 号）填回后台并保存。未绑定时不会发布任何消息。
+4. 绑定后，指定账号发送的单聊文字和图片会直接公开到 `/now`。引用已发布的消息可追加内容；未找到引用时会新建动态。群聊、其他账号和重复推送不会发布。清空 OpenID 并保存可暂停发布。
+
+图片会保存到站点上传目录，单张上限 20 MB。旧动态和消息映射无需迁移。升级后请在原平台停用旧机器人的事件订阅并撤销凭证。
 
 ## 技术栈
 

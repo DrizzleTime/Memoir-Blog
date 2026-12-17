@@ -17,17 +17,17 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import { AIConfigCard } from "@/components/admin/settings/AIConfigCard";
 import { ConfigEditModal } from "@/components/admin/settings/ConfigEditModal";
 import { EmailConfigCard } from "@/components/admin/settings/EmailConfigCard";
-import { FeishuConfigCard } from "@/components/admin/settings/FeishuConfigCard";
+import { QQConfigCard } from "@/components/admin/settings/QQConfigCard";
 import { SiteConfigCard } from "@/components/admin/settings/SiteConfigCard";
 import {
   buildAiConfigItems,
   buildEmailConfigItems,
-  buildFeishuConfigItems,
+  buildQQConfigItems,
   buildSiteConfigItems,
   filterCustomConfigs,
   getAiConfigValues,
   getEmailConfigValues,
-  getFeishuConfigValues,
+  getQQConfigValues,
   getSiteConfigValues,
 } from "@/components/admin/settings/config-helpers";
 import type {
@@ -35,7 +35,7 @@ import type {
   ConfigFormValues,
   ConfigItem,
   EmailConfigFormValues,
-  FeishuConfigFormValues,
+  QQConfigFormValues,
   SiteConfigFormValues,
 } from "@/components/admin/settings/types";
 import { useAdminAuth, useAuthFetch } from "@/lib/admin-auth";
@@ -49,12 +49,12 @@ export default function AdminSettingsPage() {
   const [editingConfig, setEditingConfig] = useState<ConfigItem | null>(null);
   const [form] = Form.useForm<ConfigFormValues>();
   const [aiForm] = Form.useForm<AIConfigFormValues>();
-  const [feishuForm] = Form.useForm<FeishuConfigFormValues>();
+  const [qqForm] = Form.useForm<QQConfigFormValues>();
   const [emailForm] = Form.useForm<EmailConfigFormValues>();
   const [siteForm] = Form.useForm<SiteConfigFormValues>();
   const [saving, setSaving] = useState(false);
   const [aiSaving, setAiSaving] = useState(false);
-  const [feishuSaving, setFeishuSaving] = useState(false);
+  const [qqSaving, setQQSaving] = useState(false);
   const [emailSaving, setEmailSaving] = useState(false);
   const [siteSaving, setSiteSaving] = useState(false);
   const { token } = useAdminAuth();
@@ -72,7 +72,7 @@ export default function AdminSettingsPage() {
       const data: ConfigItem[] = await response.json();
       setConfigs(data);
       aiForm.setFieldsValue(getAiConfigValues(data));
-      feishuForm.setFieldsValue(getFeishuConfigValues(data));
+      qqForm.setFieldsValue(getQQConfigValues(data));
       emailForm.setFieldsValue(getEmailConfigValues(data));
       siteForm.setFieldsValue(getSiteConfigValues(data));
     } catch (error) {
@@ -80,7 +80,7 @@ export default function AdminSettingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [aiForm, authFetch, emailForm, feishuForm, messageApi, siteForm, token]);
+  }, [aiForm, authFetch, emailForm, qqForm, messageApi, siteForm, token]);
 
   useEffect(() => {
     if (!token) return;
@@ -223,16 +223,16 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const handleFeishuConfigSubmit = async (values: FeishuConfigFormValues) => {
+  const handleQQConfigSubmit = async (values: QQConfigFormValues) => {
     if (!token) return;
-    setFeishuSaving(true);
+    setQQSaving(true);
     try {
       const response = await authFetch("/api/admin/configs", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(buildFeishuConfigItems(values)),
+        body: JSON.stringify(buildQQConfigItems(values)),
       });
 
       if (!response.ok) {
@@ -240,12 +240,12 @@ export default function AdminSettingsPage() {
         throw new Error(error.detail || "保存失败");
       }
 
-      messageApi.success("飞书配置已保存");
+      messageApi.success("QQ 机器人配置已保存");
       fetchConfigs();
     } catch (error) {
       messageApi.error(error instanceof Error ? error.message : "保存失败");
     } finally {
-      setFeishuSaving(false);
+      setQQSaving(false);
     }
   };
 
@@ -346,7 +346,12 @@ export default function AdminSettingsPage() {
 
       <AIConfigCard form={aiForm} saving={aiSaving} onSubmit={handleAiConfigSubmit} />
 
-      <FeishuConfigCard form={feishuForm} saving={feishuSaving} onSubmit={handleFeishuConfigSubmit} />
+      <QQConfigCard
+        form={qqForm}
+        siteUrl={getSiteConfigValues(configs).site_url}
+        saving={qqSaving}
+        onSubmit={handleQQConfigSubmit}
+      />
 
       <EmailConfigCard form={emailForm} saving={emailSaving} onSubmit={handleEmailConfigSubmit} />
 

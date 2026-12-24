@@ -11,6 +11,127 @@ interface QQConfig {
   userOpenId: string;
 }
 
+const QQ_API_BASE = "https://api.bot.qq.com";
+const QQ_API_TIMEOUT_MS = 10000;
+
+interface QQAccessTokenPayload {
+  access_token?: string;
+  expires_in?: number | string;
+  code?: number | string;
+  message?: string;
+}
+
+interface QQReplyPayload {
+  err_code?: number;
+  message?: string;
+}
+
+const accessTokenCache = new Map<string, { token: string; expiresAt: number }>();
+const accessTokenRequests = new Map<string, Promise<string>>();
+
+function accessTokenCacheKey(config: QQConfig) {
+  return `${config.appId}:${createHash("sha256").update(config.appSecret).digest("hex")}`;
+}
+
+async function fetchQQAccessToken(config: QQConfig) {
+  const response = await fetch(`${QQ_API_BASE}/app/getAppAccessToken`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      appId: config.appId,
+      clientSecret: config.appSecret,
+    }),
+    signal: AbortSignal.timeout(QQ_API_TIMEOUT_MS),
+  });
+  const payload = await response.json().catch(() => null) as QQAccessTokenPayload | null;
+  if (!response.ok || !payload?.access_token) {
+    throw new Error(
+      `QQ AccessToken 获取失败：${payload?.code ?? response.status} ${payload?.message ?? ""}`.trim()
+    );
+  }
+
+  const expiresIn = Number(payload.expires_in);
+  const ttlSeconds = Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 7200;
+  const cacheSeconds = Math.max(ttlSeconds - 60, 0);
+  if (cacheSeconds > 0) {
+    accessTokenCache.set(accessTokenCacheKey(config), {
+      token: payload.access_token,
+      expiresAt: Date.now() + cacheSeconds * 1000,
+    });
+  }
+  return payload.access_token;
+}
+
+async function getQQAccessToken(config: QQConfig) {
+  const cacheKey = accessTokenCacheKey(config);
+  const cached = accessTokenCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.token;
+
+  const pending = accessTokenRequests.get(cacheKey);
+  if (pending) return pending;
+
+  const request = fetchQQAccessToken(config).finally(() => {
+    accessTokenRequests.delete(cacheKey);
+  });
+  accessTokenRequests.set(cacheKey, request);
+  return request;
+}
+
+async function sendQQReply(
+  config: QQConfig,
+  openId: string,
+  msgId: string,
+  content: string,
+  msgSeq = 1
+) {
+  let token = await getQQAccessToken(config);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await fetch(`${QQ_API_BASE}/v2/users/${encodeURIComponent(openId)}/messages`, {
+      method: "POST",
+      headers: {
+        Authorization: `QQBot ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        content,
+        msg_type: 0,
+        msg_id: msgId,
+        msg_seq: msgSeq,
+      }),
+      signal: AbortSignal.timeout(QQ_API_TIMEOUT_MS),
+    });
+    const payload = await response.json().catch(() => null) as QQReplyPayload | null;
+    const errCode = typeof payload?.err_code === "number" ? payload.err_code : 0;
+
+    if ((errCode === 40011027 || response.status === 401) && attempt === 0) {
+      accessTokenCache.delete(accessTokenCacheKey(config));
+      token = await getQQAccessToken(config);
+      continue;
+    }
+    if (errCode === 40054005 || errCode === 40034014) return;
+    if (!response.ok || errCode !== 0) {
+      throw new Error(
+        `QQ 回复发送失败：${errCode || response.status} ${payload?.message ?? ""}`.trim()
+      );
+    }
+    return;
+  }
+}
+
+async function sendQQFeedback(
+  config: QQConfig,
+  openId: string,
+  msgId: string,
+  content: string,
+  msgSeq = 1
+) {
+  try {
+    await sendQQReply(config, openId, msgId, content, msgSeq);
+  } catch (error) {
+    console.error("[qq] 回复消息失败", error);
+  }
+}
+
 const messageSchema = z.object({
   id: z.string().min(1),
   author: z.object({
@@ -91,14 +212,19 @@ export async function publishQQMessageAsMemo(config: QQConfig, data: unknown) {
   if (!parsed.success || parsed.data.author.bot) return;
 
   const message = parsed.data;
+  const openId = message.author.user_openid;
   const text = message.content?.replaceAll("\r\n", "\n").trim();
   if (text === "/openid") {
     if (!config.userOpenId) {
-      console.info("[qq] 单聊发送者 OpenID:", message.author.user_openid);
+      console.info("[qq] 单聊发送者 OpenID:", openId);
     }
+    const content = config.userOpenId === openId
+      ? `你的 OpenID：${openId}\n已绑定为发布者，可直接发送文字或图片发布动态。`
+      : `你的 OpenID：${openId}\n请填写到博客后台「QQ 机器人配置 → 发布者 OpenID」并保存。`;
+    await sendQQFeedback(config, openId, message.id, content);
     return;
   }
-  if (message.author.user_openid !== config.userOpenId) return;
+  if (openId !== config.userOpenId) return;
 
   const ext = message.message_scene?.ext ?? [];
   const index = ext.find((item) => item.startsWith("msg_idx="))?.slice("msg_idx=".length);
@@ -111,20 +237,25 @@ export async function publishQQMessageAsMemo(config: QQConfig, data: unknown) {
   });
   if (existing) return;
 
-  const blocks = text ? [text] : [];
-  for (const attachment of message.attachments ?? []) {
-    if (attachment.url && attachment.content_type?.startsWith("image/")) {
-      blocks.push(`![](${await saveQQImage(attachment.url)})`);
-    }
-  }
-  if (!blocks.length) return;
-  const content = blocks.join("\n\n");
-
-  const target = parentSourceMessageId && await prisma.memoSourceMessage.findUnique({
-    where: { sourceMessageId: parentSourceMessageId },
-    select: { memoId: true, rootSourceMessageId: true },
-  });
+  let appended = false;
   try {
+    const blocks = text ? [text] : [];
+    for (const attachment of message.attachments ?? []) {
+      if (attachment.url && attachment.content_type?.startsWith("image/")) {
+        blocks.push(`![](${await saveQQImage(attachment.url)})`);
+      }
+    }
+    if (!blocks.length) {
+      await sendQQFeedback(config, openId, message.id, "没有可发布的内容，目前仅支持文字和图片。");
+      return;
+    }
+    const content = blocks.join("\n\n");
+
+    const target = parentSourceMessageId && await prisma.memoSourceMessage.findUnique({
+      where: { sourceMessageId: parentSourceMessageId },
+      select: { memoId: true, rootSourceMessageId: true },
+    });
+    appended = Boolean(target);
     if (target) {
       await prisma.$transaction([
         prisma.memoSourceMessage.create({
@@ -153,7 +284,10 @@ export async function publishQQMessageAsMemo(config: QQConfig, data: unknown) {
     }
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "P2002") return;
+    console.error("[qq] 发布动态失败", error);
+    await sendQQFeedback(config, openId, message.id, "发布失败，请稍后重试。", 2);
     throw error;
   }
   revalidateMemos();
+  await sendQQFeedback(config, openId, message.id, appended ? "已追加到动态。" : "已发布到动态。");
 }

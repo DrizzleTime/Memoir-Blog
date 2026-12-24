@@ -35,6 +35,7 @@ export function revalidateArticle(articleId: number, affectsNavigation = false) 
 
 export function revalidateMemos() {
   revalidatePath("/now");
+  revalidatePath("/feed/now");
   revalidatePath("/sitemap.xml");
 }
 

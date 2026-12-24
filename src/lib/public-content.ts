@@ -532,6 +532,14 @@ export async function getPublishedArticlesForFeed(limit = 20) {
   });
 }
 
+export async function getPublishedMemosForFeed(limit = 20) {
+  return prisma.memo.findMany({
+    where: { isPublished: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+}
+
 export async function getPublicSitemapPageTimestamps(): Promise<{
   linksLastModified: Date | undefined;
   nowLastModified: Date | undefined;

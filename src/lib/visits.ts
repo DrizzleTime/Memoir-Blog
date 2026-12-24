@@ -10,6 +10,7 @@ const IGNORED_PUBLIC_PATH_PREFIXES = [
 
 const IGNORED_PUBLIC_PATHS = new Set([
   "/feed",
+  "/feed/now",
   "/favicon.ico",
   "/robots.txt",
   "/sitemap.xml",

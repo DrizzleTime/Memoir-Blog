@@ -1,95 +1,12 @@
 import { NextResponse } from "next/server";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkRehype from "remark-rehype";
-import rehypeRaw from "rehype-raw";
-import rehypeStringify from "rehype-stringify";
-import remarkGfm from "remark-gfm";
-import remarkHtmlRender from "@/lib/remark-html-render";
+import { escapeXml, getFeedContentType, renderMarkdownToHtml } from "@/lib/feed";
 import { getPublishedArticlesForFeed } from "@/lib/public-content";
 import { getSiteConfig, getSiteUrl } from "@/lib/site";
 
 export const revalidate = 3600;
 export const dynamic = "force-dynamic";
 
-function toAbsoluteUrl(url: string, baseUrl: string): string {
-  try {
-    return new URL(url, `${baseUrl}/`).toString();
-  } catch {
-    return url;
-  }
-}
-
-function rehypeAbsoluteUrls({ baseUrl }: { baseUrl: string }) {
-  return (tree: unknown) => {
-    traverseHast(tree, baseUrl);
-  };
-}
-
-function traverseHast(node: unknown, baseUrl: string) {
-  if (!node || typeof node !== "object") return;
-
-  const maybeNode = node as {
-    type?: unknown;
-    children?: unknown[];
-    properties?: Record<string, unknown>;
-  };
-
-  if (maybeNode.type === "element" && maybeNode.properties) {
-    rewriteUrlProperties(maybeNode.properties, baseUrl);
-  }
-
-  if (!Array.isArray(maybeNode.children)) return;
-
-  for (const child of maybeNode.children) {
-    traverseHast(child, baseUrl);
-  }
-}
-
-function rewriteUrlProperties(
-  properties: Record<string, unknown>,
-  baseUrl: string
-) {
-  const urlKeys = ["href", "src", "poster"];
-  for (const key of urlKeys) {
-    const value = properties[key];
-    if (typeof value === "string") {
-      properties[key] = toAbsoluteUrl(value, baseUrl);
-    }
-  }
-
-  const srcSetValue = properties.srcSet ?? properties.srcset;
-  if (typeof srcSetValue === "string") {
-    const items = srcSetValue
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean)
-      .map((item) => {
-        const [url, ...rest] = item.split(/\s+/);
-        if (!url) return "";
-        const abs = toAbsoluteUrl(url, baseUrl);
-        return rest.length > 0 ? `${abs} ${rest.join(" ")}` : abs;
-      })
-      .filter(Boolean);
-    properties.srcSet = items.join(", ");
-    delete properties.srcset;
-  }
-}
-
-function renderMarkdownToHtml(markdown: string, baseUrl: string): string {
-  const result = unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkHtmlRender)
-    .use(remarkRehype, { allowDangerousHtml: true })
-    .use(rehypeRaw)
-    .use(rehypeAbsoluteUrls, { baseUrl })
-    .use(rehypeStringify, { allowDangerousHtml: true })
-    .processSync(markdown);
-
-  return String(result);
-}
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const [baseUrl, siteConfig, articles] = await Promise.all([
       getSiteUrl(),
@@ -104,15 +21,6 @@ export async function GET() {
           articles[0].updatedAt
         ).toISOString()
       : new Date().toISOString();
-
-    const escapeXml = (str: string): string => {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&apos;");
-    };
 
     const entries = articles.map((article: (typeof articles)[number]) => {
       const authorName = article.author.nickname || article.author.username;
@@ -152,7 +60,8 @@ ${entries}
     return new NextResponse(atomFeed, {
       status: 200,
       headers: {
-        "Content-Type": "application/atom+xml; charset=utf-8",
+        "Content-Type": getFeedContentType(request),
+        Vary: "Accept",
       },
     });
   } catch (error) {

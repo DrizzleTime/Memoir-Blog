@@ -3,7 +3,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import CommentSection from "@/components/CommentSection";
 import MarkdownView from "@/components/MarkdownView";
-import { extractFirstMarkdownImageUrl } from "@/lib/markdown-image";
+import { ArticleBackLink } from "@/components/ArticleListLinks";
+import ArticleNavigation from "@/components/ArticleNavigation";
+import { getMarkdownBlocks } from "@/lib/markdown-blocks";
+import { getArticleHeadings } from "@/lib/article-outline";
+import { countWritingUnits } from "@/lib/writing";
+import { highlightCode } from "@/lib/highlight";
+import { getPhotoInfoMap } from "@/lib/photo-info";
+import { extractFirstMarkdownImageUrl, extractMarkdownImages } from "@/lib/markdown-image";
 import { Container, Divider } from "@/components/ui";
 import { formatLongDateCN, formatShortDateCN } from "@/lib/date";
 import {
@@ -112,7 +119,13 @@ export default async function ArticleDetail({ params }: PageParams) {
     content: article.content,
     siteUrl,
   });
-  const articleUrl = await resolveSiteUrl(`/article/${article.id}`);
+  const blocks = getMarkdownBlocks(article.content);
+  const headings = getArticleHeadings(blocks);
+  const units = countWritingUnits(article.content);
+  const [articleUrl, photos] = await Promise.all([
+    resolveSiteUrl(`/article/${article.id}`),
+    getPhotoInfoMap(extractMarkdownImages(article.content).map((image) => image.src)),
+  ]);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -139,14 +152,14 @@ export default async function ArticleDetail({ params }: PageParams) {
   };
 
   return (
-    <Container className="max-w-3xl">
+    <Container className="overflow-visible!">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
       <article>
-        <header className="mb-6 border-b border-[var(--border)] pb-5">
+        <header className="mb-6 max-w-3xl border-b border-[var(--border)] pb-5">
           <h1 className="font-serif text-3xl font-semibold tracking-tight leading-snug text-[var(--text-primary)] sm:text-[2.25rem] sm:leading-tight">
             {article.title}
           </h1>
@@ -160,33 +173,46 @@ export default async function ArticleDetail({ params }: PageParams) {
               <time className="tabular-nums">
                 {article.publishedAt ? formatLongDateCN(article.publishedAt) : "草稿"}
               </time>
+              <span aria-hidden="true">·</span>
+              <span>{units.toLocaleString("zh-CN")} 字 · 约 {Math.max(1, Math.ceil(units / 350))} 分钟</span>
               {article.category ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium leading-none text-[var(--text-secondary)]">
+                  <Link
+                    href={`/?category=${article.categoryId}`}
+                    className="inline-flex items-center rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium leading-none text-[var(--text-secondary)] hover:text-[var(--accent)]"
+                  >
                     {article.category}
-                  </span>
-                </>
+                  </Link>
               ) : null}
             </div>
 
-            <Link
-              href="/"
-              className="text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--accent)] sm:text-sm"
-            >
-              ← 返回列表
-            </Link>
+            <ArticleBackLink articleId={article.id} />
           </div>
         </header>
 
-        <MarkdownView content={article.content} variant="article" />
+        <div className={headings.length ? "xl:grid xl:grid-cols-[minmax(0,1fr)_10rem] xl:gap-10" : ""}>
+          <ArticleNavigation
+            id={article.id}
+            version={article.updatedAt}
+            headings={headings.map(({ id, title, level }) => ({ id, title, level }))}
+          />
+          <div id="article-body" className="min-w-0 max-w-3xl xl:col-start-1 xl:row-start-1">
+            <MarkdownView
+              content={article.content}
+              variant="article"
+              blocks={blocks}
+              photos={photos}
+              headings={headings}
+              highlight={highlightCode}
+            />
+          </div>
+        </div>
       </article>
 
       {/* Previous / Next Navigation Cards */}
       {(article.previousArticle || article.nextArticle) && (
         <nav
           aria-label="文章上下篇导航"
-          className="mt-10 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-6 sm:grid-cols-2"
+          className="mt-10 grid max-w-3xl grid-cols-1 gap-4 border-t border-[var(--border)] pt-6 sm:grid-cols-2"
         >
           {article.previousArticle ? (
             <Link
@@ -232,10 +258,10 @@ export default async function ArticleDetail({ params }: PageParams) {
 
       <Divider className="my-8" />
 
-      <section aria-label="文章评论">
+      <section aria-label="文章评论" className="max-w-3xl">
         <CommentSection
           target={{ type: "article", id: articleId }}
-          initialComments={article.comments}
+          initialPage={article.commentPage}
         />
       </section>
     </Container>

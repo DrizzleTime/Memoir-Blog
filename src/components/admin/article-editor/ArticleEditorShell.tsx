@@ -2,7 +2,7 @@
 
 import { Input, Button, Select, Card, Space, Tag, Typography, Tooltip, Form, Spin } from "antd";
 import type { FormInstance } from "antd";
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { Dispatch, ReactNode, Ref, SetStateAction } from "react";
 import {
   ArrowLeftOutlined,
   SaveOutlined,
@@ -10,6 +10,8 @@ import {
   RobotOutlined,
   EyeInvisibleOutlined,
 } from "@ant-design/icons";
+import LocalDraft, { type DraftHandle } from "./LocalDraft";
+import { useAdminAuth } from "@/lib/admin-auth";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import {
   ARTICLE_STATUS_LABELS,
@@ -26,6 +28,8 @@ const { TextArea } = Input;
 
 interface ArticleEditorShellProps {
   pageTitle: string;
+  draftId: string;
+  draftRef: Ref<DraftHandle>;
   form: FormInstance<ArticleFormValues>;
   content: string;
   onContentChange: Dispatch<SetStateAction<string>>;
@@ -46,6 +50,8 @@ interface ArticleEditorShellProps {
 
 export default function ArticleEditorShell({
   pageTitle,
+  draftId,
+  draftRef,
   form,
   content,
   onContentChange,
@@ -63,6 +69,8 @@ export default function ArticleEditorShell({
   loading = false,
   sidebarExtra,
 }: ArticleEditorShellProps) {
+  const { user } = useAdminAuth();
+  const storageKey = `memoir:draft:v1:${user?.id}:${draftId}`;
   return (
     <Form
       className="memoir-admin-article-editor"
@@ -86,6 +94,16 @@ export default function ArticleEditorShell({
           <Title level={4} style={{ margin: 0, whiteSpace: "nowrap" }}>
             {pageTitle}
           </Title>
+          {!loading && user && (
+            <LocalDraft
+              key={storageKey}
+              ref={draftRef}
+              storageKey={storageKey}
+              form={form}
+              content={content}
+              onRestore={onContentChange}
+            />
+          )}
         </div>
 
         <Space className="memoir-admin-article-editor-actions" wrap>
@@ -133,6 +151,7 @@ export default function ArticleEditorShell({
       ) : (
         <div
           className="memoir-admin-article-editor-body"
+          inert={submitting}
           style={{ display: "flex", gap: 16, flex: 1, minHeight: 0 }}
         >
           <div

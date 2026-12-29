@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseNumericId, requireCurrentUser } from "@/lib/api-route";
+import { removeImageVariants } from "@/lib/image-variants";
 import fs from "fs";
 import path from "path";
 
@@ -72,6 +73,7 @@ export async function DELETE(
       fs.unlinkSync(absolutePath);
     }
 
+    await removeImageVariants(absolutePath);
     await prisma.uploadFile.delete({ where: { id: fileId } });
 
     return NextResponse.json({ success: true });

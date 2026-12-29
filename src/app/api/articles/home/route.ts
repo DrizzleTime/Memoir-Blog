@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { archiveFilters } from "@/lib/archive";
 import { getPublicHomeArticles } from "@/lib/public-content";
 
 export async function GET(request: NextRequest) {
@@ -12,7 +13,8 @@ export async function GET(request: NextRequest) {
         ? Math.min(rawPageSize, 50)
         : 20;
 
-    const data = await getPublicHomeArticles(page, pageSize);
+    const filters = archiveFilters(searchParams.get("year"), searchParams.get("category"));
+    const data = await getPublicHomeArticles(page, pageSize, filters);
 
     return NextResponse.json(
       {

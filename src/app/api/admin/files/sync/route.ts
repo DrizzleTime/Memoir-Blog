@@ -56,7 +56,7 @@ function scanUploadsDir(uploadsRoot: string) {
       const fileEntries = fs.readdirSync(monthPath, { withFileTypes: true });
       for (const fileEntry of fileEntries) {
         if (!fileEntry.isFile()) continue;
-        if (isMemoirWebp(fileEntry.name)) continue;
+        if (isMemoirWebp(fileEntry.name) || /-memoir\.webp\.[\da-f-]+\.tmp$/i.test(fileEntry.name)) continue;
 
         const absolutePath = path.join(monthPath, fileEntry.name);
         const stat = fs.statSync(absolutePath);

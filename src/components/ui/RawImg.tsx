@@ -2,6 +2,7 @@
 
 import { forwardRef } from "react";
 import type { ImgHTMLAttributes } from "react";
+import { imageSrcSet } from "@/lib/image-sizes";
 import { cn } from "@/lib/cn";
 
 type RawImgProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "alt"> & {
@@ -38,10 +39,14 @@ export const RawImg = forwardRef<HTMLImageElement, RawImgProps>(
     const normalizedSrc =
       typeof src === "string" ? (src.trim() ? src.trim() : undefined) : src;
     const resolvedSrc = toMemoirWebpSrc(normalizedSrc);
+    const responsive = props.sizes && typeof normalizedSrc === "string"
+      ? imageSrcSet(normalizedSrc)
+      : undefined;
     return (
       <img
         ref={ref}
         decoding={decoding}
+        srcSet={responsive}
         {...props}
         src={resolvedSrc}
         alt={alt}

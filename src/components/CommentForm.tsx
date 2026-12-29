@@ -109,7 +109,7 @@ export default function CommentForm({
           />
           <Input
             type="email"
-            placeholder="邮箱 * (用于显示头像)"
+            placeholder="邮箱 *（用于头像和回复通知）"
             value={guestEmail}
             onChange={(e) => setGuestEmail(e.target.value)}
             className="w-full sm:flex-1"

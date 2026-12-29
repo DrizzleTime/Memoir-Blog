@@ -77,14 +77,20 @@ export interface CommentResponse {
   memo_id: number | null;
   target_type: CommentTargetType;
   target_id: number;
-  author: UserResponse | null;
+  author: Pick<UserResponse, "username" | "nickname"> | null;
   guest_name: string | null;
-  guest_email: string | null;
+  avatar_url: string | null;
   guest_website: string | null;
   parent_id: number | null;
   is_approved: boolean;
   created_at: string;
   replies: CommentResponse[];
+}
+
+export interface CommentPage {
+  comments: CommentResponse[];
+  total: number;
+  nextCursor: number | null;
 }
 
 export interface PublicArticleListItem {
@@ -97,6 +103,7 @@ export interface PublicArticleListItem {
 export interface PublicArticleSearchItem {
   id: number;
   title: string;
+  category: string | null;
   excerpt: string;
   displayAt: string;
 }
@@ -130,10 +137,11 @@ export interface PublicArticleDetail {
   coverImage: string | null;
   authorName: string;
   authorUsername: string;
+  categoryId: number | null;
   category: string | null;
   publishedAt: string | null;
   updatedAt: string;
-  comments: CommentResponse[];
+  commentPage: CommentPage;
   previousArticle: PublicArticleNavigationItem | null;
   nextArticle: PublicArticleNavigationItem | null;
 }

@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArticleListLink } from "@/components/ArticleListLinks";
+import { LoadMore } from "@/components/ui/LoadMore";
 import { MutedText } from "@/components/ui";
+import { archiveParams, type ArchiveFilters } from "@/lib/archive";
+import { pageScroller, scrollPosition } from "@/lib/page-scroll";
 import { ARTICLE_STATUS_LABELS } from "@/lib/article-status";
 import { getShanghaiDateParts } from "@/lib/date";
 import type { PublicArticleListItem } from "@/types";
 
 interface HomeArticleListProps {
   initialArticles: PublicArticleListItem[];
+  filters: ArchiveFilters;
   initialHasMore: boolean;
   pageSize?: number;
 }
@@ -35,7 +39,18 @@ function formatMonthDay(dateStr: string): string {
   return getShanghaiDateParts(dateStr).monthDay;
 }
 
+// Keep only the last list in memory. A fresh first page or a different filter resets it.
+let previousList: {
+  key: string;
+  articles: PublicArticleListItem[];
+  page: number;
+  hasMore: boolean;
+  top: number;
+  expires: number;
+} | null = null;
+
 export function HomeArticleList({
+  filters,
   initialArticles,
   initialHasMore,
   pageSize = 20,
@@ -43,18 +58,45 @@ export function HomeArticleList({
   const [articles, setArticles] = useState<PublicArticleListItem[]>(initialArticles);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialHasMore);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const key = JSON.stringify([filters, initialArticles]);
+  useEffect(() => {
+    const saved = previousList;
+    if (!saved || saved.key !== key || saved.expires <= Date.now()) return;
+    let frame = 0;
+    const restore = requestAnimationFrame(() => {
+      previousList = null;
+      setArticles(saved.articles);
+      setPage(saved.page);
+      setHasMore(saved.hasMore);
+      frame = requestAnimationFrame(() => pageScroller().scrollTo({ top: saved.top }));
+    });
+    return () => {
+      cancelAnimationFrame(restore);
+      cancelAnimationFrame(frame);
+    };
+  }, [key]);
+
+  function rememberList() {
+    previousList = {
+      key, articles, page, hasMore, top: scrollPosition(), expires: Date.now() + 300_000,
+    };
+  }
 
   const loadMore = async () => {
     if (loading || !hasMore) return;
+    setFailed(false);
     setLoading(true);
 
     try {
       const nextPage = page + 1;
-      const res = await fetch(
-        `/api/articles/home?page=${nextPage}&page_size=${pageSize}`
-      );
-      if (!res.ok) return;
+      const params = archiveParams(filters);
+      params.set("page", String(nextPage));
+      params.set("page_size", String(pageSize));
+      const res = await fetch(`/api/articles/home?${params}`);
+      if (!res.ok) throw new Error(res.statusText);
 
       const data = (await res.json()) as {
         articles: PublicArticleListItem[];
@@ -70,6 +112,7 @@ export function HomeArticleList({
       setPage(data.page);
       setHasMore(data.hasMore);
     } catch (error) {
+      setFailed(true);
       console.error("Failed to load more articles:", error);
     } finally {
       setLoading(false);
@@ -119,8 +162,9 @@ export function HomeArticleList({
                       </time>
                     </div>
                   ) : (
-                    <Link
-                      href={`/article/${article.id}`}
+                    <ArticleListLink
+                      articleId={article.id}
+                      onNavigate={rememberList}
                       className="flex items-baseline justify-between gap-4 transition-colors"
                     >
                       <span className="min-w-0 text-base font-medium text-[var(--text-primary)] underline decoration-transparent underline-offset-4 transition-colors duration-200 group-hover:decoration-[var(--border-strong)] sm:text-[1.0625rem]">
@@ -129,7 +173,7 @@ export function HomeArticleList({
                       <time className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)] transition-colors group-hover:text-[var(--text-primary)] sm:text-sm">
                         {formatMonthDay(article.displayAt)}
                       </time>
-                    </Link>
+                    </ArticleListLink>
                   )}
                 </li>
               ))}
@@ -138,18 +182,7 @@ export function HomeArticleList({
         ))}
       </div>
 
-      {hasMore ? (
-        <div className="mt-10 flex justify-center">
-          <button
-            type="button"
-            onClick={loadMore}
-            disabled={loading}
-            className="glass-panel glass-panel-hover inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-55"
-          >
-            {loading ? "加载中..." : "加载更多"}
-          </button>
-        </div>
-      ) : null}
+      {hasMore && <LoadMore loading={loading} failed={failed} onClick={loadMore} />}
     </>
   );
 }

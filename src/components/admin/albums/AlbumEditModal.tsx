@@ -181,6 +181,7 @@ function ImageName({ file }: { file: UploadFileItem }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
       <RawImg
+        sizes="140px"
         src={`/uploads/${file.relativePath}`}
         alt={displayName}
         style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 6, border: "1px solid #f0f0f0" }}

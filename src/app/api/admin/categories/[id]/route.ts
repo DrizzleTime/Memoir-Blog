@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseNumericId, requireCurrentUser } from "@/lib/api-route";
-import { revalidateArticlePages } from "@/lib/revalidate";
+import { revalidateAllArticles } from "@/lib/revalidate";
 
 export async function GET(
   request: NextRequest,
@@ -78,7 +78,7 @@ export async function PUT(
       where: { id: categoryId },
       data: { name, slug },
     });
-    revalidateArticlePages();
+    revalidateAllArticles();
 
     return NextResponse.json(category);
   } catch (error) {
@@ -106,7 +106,7 @@ export async function DELETE(
     await prisma.category.delete({
       where: { id: categoryId },
     });
-    revalidateArticlePages();
+    revalidateAllArticles();
 
     return NextResponse.json({ success: true });
   } catch (error) {

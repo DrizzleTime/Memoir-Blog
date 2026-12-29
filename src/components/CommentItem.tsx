@@ -40,12 +40,11 @@ export default function CommentItem({
 }: CommentItemProps) {
   const authorName = getCommentAuthorName(comment);
 
-  const email = comment.author?.email || comment.guest_email;
   const website = comment.guest_website;
 
   const validWebsite = getValidUrl(website);
 
-  const avatarElement = <Avatar email={email} name={authorName} size={36} />;
+  const avatarElement = <Avatar src={comment.avatar_url} name={authorName} size={36} />;
   const nameElement = (
     <span className={`font-medium text-sm sm:text-base ${validWebsite ? "text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline" : "text-[var(--text-primary)]"}`}>
       {authorName}
@@ -53,7 +52,7 @@ export default function CommentItem({
   );
 
   return (
-    <div className={`${comment.parent_id ? "ml-4 sm:ml-8" : ""} mb-4`}>
+    <div id={`comment-${comment.id}`} className={`scroll-mt-32 lg:scroll-mt-8 ${comment.parent_id ? "ml-4 sm:ml-8" : ""} mb-4`}>
       <div className="flex gap-3">
         {validWebsite ? (
           <a href={validWebsite} target="_blank" rel="noopener noreferrer nofollow">
@@ -124,11 +123,10 @@ export default function CommentItem({
           <div className="mt-4 border-l-2 border-[var(--border)] pl-3 sm:pl-4 space-y-4">
             {flatReplies.map((reply) => {
               const replyAuthorName = getCommentAuthorName(reply);
-              const replyEmail = reply.author?.email || reply.guest_email;
               const replyWebsite = getValidUrl(reply.guest_website);
               const replyToName = reply.parent_id ? nameMap.get(reply.parent_id) || "匿名" : null;
 
-              const replyAvatarElement = <Avatar email={replyEmail} name={replyAuthorName} size={36} />;
+              const replyAvatarElement = <Avatar src={reply.avatar_url} name={replyAuthorName} size={36} />;
               const replyNameElement = (
                 <span
                   className={`font-medium text-sm sm:text-base ${replyWebsite ? "text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline" : "text-[var(--text-primary)]"}`}
@@ -138,7 +136,7 @@ export default function CommentItem({
               );
 
               return (
-                <div key={reply.id}>
+                <div key={reply.id} id={`comment-${reply.id}`} className="scroll-mt-32 lg:scroll-mt-8">
                   <div className="flex gap-3">
                     {replyWebsite ? (
                       <a href={replyWebsite} target="_blank" rel="noopener noreferrer nofollow">

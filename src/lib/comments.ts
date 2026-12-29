@@ -1,29 +1,23 @@
-import { formatUserResponse } from "@/lib/auth";
+import type { Prisma } from "@/generated/prisma/client";
+import { md5 } from "@/lib/md5";
 import type { CommentResponse, CommentTarget, CommentTargetType } from "@/types";
 
-type CommentAuthor = {
-  id: number;
-  username: string;
-  email: string;
-  nickname: string | null;
-  avatar: string | null;
-  bio: string | null;
-  createdAt: Date;
-};
+export const commentSelect = {
+  id: true,
+  content: true,
+  articleId: true,
+  memoId: true,
+  guestName: true,
+  guestEmail: true,
+  guestWebsite: true,
+  parentId: true,
+  isApproved: true,
+  createdAt: true,
+  updatedAt: true,
+  author: { select: { id: true, username: true, nickname: true, email: true } },
+} satisfies Prisma.CommentSelect;
 
-export type CommentRecordWithAuthor = {
-  id: number;
-  content: string;
-  articleId: number | null;
-  memoId: number | null;
-  guestName: string | null;
-  guestEmail: string | null;
-  guestWebsite: string | null;
-  parentId: number | null;
-  isApproved: boolean;
-  createdAt: Date;
-  author: CommentAuthor | null;
-};
+export type CommentRecordWithAuthor = Prisma.CommentGetPayload<{ select: typeof commentSelect }>;
 
 export function getCommentTargetType(input: {
   articleId: number | null;
@@ -52,14 +46,11 @@ export function getCommentTarget(input: {
   };
 }
 
-export function getCommentApiPath(target: CommentTarget): string {
-  return `/api/comments/${target.type}/${target.id}`;
-}
-
 export function mapCommentResponse(
   comment: CommentRecordWithAuthor
 ): CommentResponse {
   const target = getCommentTarget(comment);
+  const email = comment.author?.email || comment.guestEmail;
 
   return {
     id: comment.id,
@@ -68,15 +59,33 @@ export function mapCommentResponse(
     memo_id: comment.memoId,
     target_type: target.type,
     target_id: target.id,
-    author: comment.author ? formatUserResponse(comment.author) : null,
+    author: comment.author
+      ? { username: comment.author.username, nickname: comment.author.nickname }
+      : null,
     guest_name: comment.guestName,
-    guest_email: comment.guestEmail,
+    avatar_url: email
+      ? `https://cn.cravatar.com/avatar/${md5(email.trim().toLowerCase())}?d=identicon&s=72`
+      : null,
     guest_website: comment.guestWebsite,
     parent_id: comment.parentId,
     is_approved: comment.isApproved,
     created_at: comment.createdAt.toISOString(),
     replies: [],
   };
+}
+
+function newestThreadFirst(a: CommentResponse, b: CommentResponse) {
+  return Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id;
+}
+
+// An older thread can arrive before its page when a reader follows a notification.
+export function mergeCommentThreads(current: CommentResponse[], incoming: CommentResponse[]) {
+  const threads = new Map(current.map((thread) => [thread.id, thread]));
+  for (const thread of incoming) {
+    // Keep replies submitted in this tab while a request was in flight.
+    if (!threads.has(thread.id)) threads.set(thread.id, thread);
+  }
+  return Array.from(threads.values()).sort(newestThreadFirst);
 }
 
 export function buildPublicCommentTree(
@@ -109,9 +118,5 @@ export function buildPublicCommentTree(
     parent.replies.push(current);
   }
 
-  rootComments.sort(
-    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
-  );
-
-  return rootComments;
+  return rootComments.sort(newestThreadFirst);
 }

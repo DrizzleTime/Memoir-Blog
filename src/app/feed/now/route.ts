@@ -28,14 +28,16 @@ export async function GET(request: Request) {
 
     const entries = memos
       .map((memo: (typeof memos)[number]) => {
-        const memoUrl = `${baseUrl}/now#memo-${memo.id}`;
+        const memoUrl = `${baseUrl}/now/${memo.id}`;
+        // Keep entry IDs stable for readers subscribed before permalinks.
+        const entryId = `${baseUrl}/now#memo-${memo.id}`;
         const title = `动态 · ${formatDateTimeCN(memo.createdAt)}`;
         const contentHtml = renderMarkdownToHtml(memo.content, baseUrl);
 
         return `  <entry>
     <title>${escapeXml(title)}</title>
     <link href="${escapeXml(memoUrl)}" rel="alternate" type="text/html"/>
-    <id>${escapeXml(memoUrl)}</id>
+    <id>${escapeXml(entryId)}</id>
     <published>${memo.createdAt.toISOString()}</published>
     <updated>${memo.updatedAt.toISOString()}</updated>
     <author>

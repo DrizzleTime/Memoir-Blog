@@ -1,99 +1,56 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { RawImg } from "@/components/ui";
 
 const ImageLightbox = dynamic(() => import("./ImageLightbox"), { ssr: false });
 
 interface ImageGalleryProps {
-  images: { src: string; alt: string }[];
-  autoPlayInterval?: number;
+  images: { src: string; alt: string; width?: number; height?: number }[];
 }
 
-export default function ImageGallery({
-  images,
-  autoPlayInterval = 4000,
-}: ImageGalleryProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
+export default function ImageGallery({ images }: ImageGalleryProps) {
+  const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [lightboxIndex, setLightboxIndex] = useState(0);
-
-  const goToNext = useCallback(() => {
-    setCurrentIndex((prev) => (prev + 1) % images.length);
-  }, [images.length]);
-
-  const goToPrev = useCallback(() => {
-    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
-  }, [images.length]);
-
-  const goToIndex = (index: number) => {
-    setCurrentIndex(index);
-    setIsAutoPlaying(false);
-  };
-
-  useEffect(() => {
-    if (!isAutoPlaying || images.length <= 1) return;
-
-    const timer = setInterval(goToNext, autoPlayInterval);
-    return () => clearInterval(timer);
-  }, [isAutoPlaying, autoPlayInterval, goToNext, images.length]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") {
-        goToPrev();
-        setIsAutoPlaying(false);
-      } else if (e.key === "ArrowRight") {
-        goToNext();
-        setIsAutoPlaying(false);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [goToNext, goToPrev]);
-
   if (images.length === 0) return null;
+  const currentIndex = Math.min(index, images.length - 1);
+  const image = images[currentIndex];
+  const goToPrev = () => setIndex((currentIndex - 1 + images.length) % images.length);
+  const goToNext = () => setIndex((currentIndex + 1) % images.length);
 
   return (
-    <div className="image-gallery my-6">
-      <div
-        className="relative overflow-hidden rounded-lg"
-        onMouseEnter={() => setIsAutoPlaying(false)}
-        onMouseLeave={() => setIsAutoPlaying(false)}
-      >
-        {images.map((image, index) => (
-          <div
-            key={index}
-            className={`w-full transition-opacity duration-500 ${
-              index === currentIndex
-                ? "opacity-100"
-                : "opacity-0 absolute inset-0 pointer-events-none"
-            }`}
-          >
-            <RawImg
-              src={image.src}
-              alt={image.alt}
-              className="w-full max-h-[70vh] object-cover rounded-lg cursor-pointer"
-              loading={index === 0 ? "eager" : "lazy"}
-              onClick={() => {
-                setCurrentIndex(index);
-                setLightboxIndex(index);
-                setLightboxOpen(true);
-              }}
-            />
-          </div>
-        ))}
+    <div
+      className="image-gallery my-6"
+      onKeyDown={(event) => {
+        if (lightboxOpen) return;
+        if (event.key === "ArrowLeft") goToPrev();
+        if (event.key === "ArrowRight") goToNext();
+      }}
+    >
+      <div className="relative overflow-hidden rounded-lg">
+        <button
+          type="button"
+          aria-label={`放大查看第 ${currentIndex + 1} 张图片`}
+          className="block w-full cursor-zoom-in"
+          onClick={() => setLightboxOpen(true)}
+        >
+          <RawImg
+            src={image.src}
+            width={image.width}
+            height={image.height}
+            sizes="(min-width: 1024px) 760px, 95vw"
+            alt={image.alt}
+            className="m-0! w-full max-h-[70vh] object-cover rounded-lg"
+            loading="lazy"
+          />
+        </button>
 
         {images.length > 1 && (
           <>
             <button
-              onClick={() => {
-                goToPrev();
-                setIsAutoPlaying(false);
-              }}
+              type="button"
+              onClick={goToPrev}
               className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full transition-colors backdrop-blur-sm"
               aria-label="上一张"
             >
@@ -112,10 +69,8 @@ export default function ImageGallery({
               </svg>
             </button>
             <button
-              onClick={() => {
-                goToNext();
-                setIsAutoPlaying(false);
-              }}
+              type="button"
+              onClick={goToNext}
               className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full transition-colors backdrop-blur-sm"
               aria-label="下一张"
             >
@@ -141,18 +96,6 @@ export default function ImageGallery({
             {currentIndex + 1} / {images.length}
           </div>
         )}
-
-        {images.length > 1 && isAutoPlaying && (
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black/10">
-            <div
-              className="h-full bg-[var(--accent)] animate-progress"
-              style={{
-                animationDuration: `${autoPlayInterval}ms`,
-              }}
-              key={currentIndex}
-            />
-          </div>
-        )}
       </div>
 
       {images.length > 1 && (
@@ -160,7 +103,9 @@ export default function ImageGallery({
           {images.map((image, index) => (
             <button
               key={index}
-              onClick={() => goToIndex(index)}
+              type="button"
+              aria-pressed={currentIndex === index}
+              onClick={() => setIndex(index)}
               className={`flex-shrink-0 w-12 h-12 sm:w-16 sm:h-16 rounded-lg overflow-hidden transition-all duration-200 ${
                 index === currentIndex
                   ? "ring-2 ring-[var(--accent)] ring-offset-1 sm:ring-offset-2 opacity-100 scale-105"
@@ -170,8 +115,9 @@ export default function ImageGallery({
             >
               <RawImg
                 src={image.src}
+                sizes="64px"
                 alt={image.alt}
-                className="w-full h-full object-cover"
+                className="m-0! w-full h-full object-cover"
                 loading="lazy"
               />
             </button>
@@ -182,7 +128,7 @@ export default function ImageGallery({
       {lightboxOpen ? (
         <ImageLightbox
           images={images}
-          initialIndex={lightboxIndex}
+          initialIndex={currentIndex}
           isOpen={lightboxOpen}
           onClose={() => setLightboxOpen(false)}
         />

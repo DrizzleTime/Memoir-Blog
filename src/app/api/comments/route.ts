@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserOptional } from "@/lib/auth";
 import { scheduleCommentModeration } from "@/lib/comment-moderation";
-import { mapCommentResponse } from "@/lib/comments";
+import { commentSelect, mapCommentResponse } from "@/lib/comments";
+import { findThreadRoot } from "@/lib/comment-pages";
 import { commentCreateSchema } from "@/lib/validation";
 import { revalidateCommentTarget } from "@/lib/revalidate";
 import { resolveSiteUrl } from "@/lib/site";
@@ -16,10 +17,11 @@ import type { CommentTargetType } from "@/types";
 async function getCommentTarget(type: CommentTargetType, id: number) {
   if (type === "article") {
     const article = await prisma.article.findUnique({
-      where: { id },
+      where: { id, status: "PUBLISHED" },
+      select: { id: true, title: true },
     });
 
-    if (!article || article.status !== "PUBLISHED") {
+    if (!article) {
       return null;
     }
 
@@ -35,10 +37,11 @@ async function getCommentTarget(type: CommentTargetType, id: number) {
   }
 
   const memo = await prisma.memo.findUnique({
-    where: { id },
+    where: { id, isPublished: true },
+    select: { id: true },
   });
 
-  if (!memo || !memo.isPublished) {
+  if (!memo) {
     return null;
   }
 
@@ -49,7 +52,7 @@ async function getCommentTarget(type: CommentTargetType, id: number) {
     memoId: memo.id,
     title: `动态 #${memo.id}`,
     typeLabel: "动态",
-    url: await resolveSiteUrl(`/now#memo-${memo.id}`),
+    url: await resolveSiteUrl(`/now/${memo.id}`),
   };
 }
 
@@ -80,6 +83,7 @@ export async function POST(request: NextRequest) {
       id: number;
       articleId: number | null;
       memoId: number | null;
+      parentId: number | null;
       content: string;
       guestName: string | null;
       guestEmail: string | null;
@@ -93,11 +97,12 @@ export async function POST(request: NextRequest) {
 
     if (data.parent_id) {
       parentComment = await prisma.comment.findUnique({
-        where: { id: data.parent_id },
+        where: { id: data.parent_id, isApproved: true },
         select: {
           id: true,
           articleId: true,
           memoId: true,
+          parentId: true,
           content: true,
           guestName: true,
           guestEmail: true,
@@ -110,7 +115,8 @@ export async function POST(request: NextRequest) {
       const parentMatched =
         parentComment &&
         parentComment.articleId === target.articleId &&
-        parentComment.memoId === target.memoId;
+        parentComment.memoId === target.memoId &&
+        (!parentComment.parentId || await findThreadRoot(target, parentComment.id));
 
       if (!parentMatched) {
         return NextResponse.json(
@@ -143,7 +149,7 @@ export async function POST(request: NextRequest) {
         ipAddress,
         userAgent,
       },
-      include: { author: true },
+      select: commentSelect,
     });
 
     const commenterName = currentUser
@@ -151,7 +157,7 @@ export async function POST(request: NextRequest) {
       : data.guest_name || "匿名用户";
     const notifyData = {
       targetTitle: target.title,
-      targetUrl: target.url,
+      targetUrl: `${target.url}#comment-${comment.id}`,
       targetTypeLabel: target.typeLabel,
       createdAt: comment.createdAt,
       commenterName,

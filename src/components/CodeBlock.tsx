@@ -1,82 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import hljs from "highlight.js/lib/core";
-import bash from "highlight.js/lib/languages/bash";
-import c from "highlight.js/lib/languages/c";
-import cpp from "highlight.js/lib/languages/cpp";
-import csharp from "highlight.js/lib/languages/csharp";
-import css from "highlight.js/lib/languages/css";
-import diff from "highlight.js/lib/languages/diff";
-import dockerfile from "highlight.js/lib/languages/dockerfile";
-import go from "highlight.js/lib/languages/go";
-import http from "highlight.js/lib/languages/http";
-import ini from "highlight.js/lib/languages/ini";
-import java from "highlight.js/lib/languages/java";
-import javascript from "highlight.js/lib/languages/javascript";
-import json from "highlight.js/lib/languages/json";
-import markdown from "highlight.js/lib/languages/markdown";
-import nginx from "highlight.js/lib/languages/nginx";
-import python from "highlight.js/lib/languages/python";
-import rust from "highlight.js/lib/languages/rust";
-import sql from "highlight.js/lib/languages/sql";
-import typescript from "highlight.js/lib/languages/typescript";
-import xml from "highlight.js/lib/languages/xml";
-import yaml from "highlight.js/lib/languages/yaml";
+import { useEffect, useRef, useState } from "react";
 
-let languagesRegistered = false;
-
-function ensureLanguagesRegistered() {
-  if (languagesRegistered) return;
-  languagesRegistered = true;
-
-  hljs.registerLanguage("bash", bash);
-  hljs.registerLanguage("sh", bash);
-  hljs.registerLanguage("shell", bash);
-  hljs.registerLanguage("zsh", bash);
-  hljs.registerLanguage("c", c);
-  hljs.registerLanguage("cpp", cpp);
-  hljs.registerLanguage("csharp", csharp);
-  hljs.registerLanguage("cs", csharp);
-  hljs.registerLanguage("css", css);
-  hljs.registerLanguage("diff", diff);
-  hljs.registerLanguage("dockerfile", dockerfile);
-  hljs.registerLanguage("docker", dockerfile);
-  hljs.registerLanguage("go", go);
-  hljs.registerLanguage("http", http);
-  hljs.registerLanguage("ini", ini);
-  hljs.registerLanguage("toml", ini);
-  hljs.registerLanguage("java", java);
-  hljs.registerLanguage("javascript", javascript);
-  hljs.registerLanguage("js", javascript);
-  hljs.registerLanguage("jsx", javascript);
-  hljs.registerLanguage("json", json);
-  hljs.registerLanguage("markdown", markdown);
-  hljs.registerLanguage("md", markdown);
-  hljs.registerLanguage("nginx", nginx);
-  hljs.registerLanguage("python", python);
-  hljs.registerLanguage("py", python);
-  hljs.registerLanguage("rust", rust);
-  hljs.registerLanguage("rs", rust);
-  hljs.registerLanguage("sql", sql);
-  hljs.registerLanguage("typescript", typescript);
-  hljs.registerLanguage("ts", typescript);
-  hljs.registerLanguage("tsx", typescript);
-  hljs.registerLanguage("xml", xml);
-  hljs.registerLanguage("html", xml);
-  hljs.registerLanguage("svg", xml);
-  hljs.registerLanguage("yaml", yaml);
-  hljs.registerLanguage("yml", yaml);
-}
-
-function escapeHtml(input: string) {
-  return input
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
+const languageNames: Record<string, string> = {
+  typescript: "TypeScript", ts: "TypeScript", javascript: "JavaScript", js: "JavaScript",
+  cpp: "C++", cs: "C#", csharp: "C#", jsx: "JSX", tsx: "TSX", html: "HTML", css: "CSS",
+  xml: "XML", json: "JSON", sql: "SQL", yaml: "YAML", yml: "YAML", http: "HTTP", toml: "TOML",
+};
 
 function getLanguageLabel(language?: string) {
   if (!language) return "Text";
@@ -84,29 +14,34 @@ function getLanguageLabel(language?: string) {
   if (normalized === "sh" || normalized === "shell" || normalized === "zsh") {
     return "Bash";
   }
+  if (Object.hasOwn(languageNames, normalized)) return languageNames[normalized];
   return normalized[0].toUpperCase() + normalized.slice(1);
 }
 
-interface CodeBlockProps {
-  code: string;
+type CodeBlockProps = {
   language?: string;
-}
+} & ({ code: string; html?: never } | { html: string; code?: never });
 
-export default function CodeBlock({ code, language }: CodeBlockProps) {
+export default function CodeBlock({ code, html, language }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const [wrap, setWrap] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const element = useRef<HTMLElement>(null);
+  const [preview, setPreview] = useState<{ code: string; language: string; html: string }>();
 
-  const html = useMemo(() => {
-    const trimmed = code.replace(/\n$/, "");
-    const normalizedLang = language?.toLowerCase();
-    if (normalizedLang) {
-      ensureLanguagesRegistered();
-      if (hljs.getLanguage(normalizedLang)) {
-        return hljs.highlight(trimmed, { language: normalizedLang }).value;
-      }
-    }
-    return escapeHtml(trimmed);
+  // Articles supply ready-to-render markup. Only interactive previews load the grammar bundle.
+  useEffect(() => {
+    if (code === undefined || !language) return;
+    let active = true;
+    import("@/lib/highlight").then(({ highlightCode }) => {
+      if (active) setPreview({ code, language, html: highlightCode(code, language) });
+    }).catch(() => {});
+    return () => { active = false; };
   }, [code, language]);
 
+  const highlighted = html ?? (preview && preview.code === code && preview.language === language
+    ? preview.html
+    : undefined);
   const languageLabel = getLanguageLabel(language);
 
   return (
@@ -119,7 +54,13 @@ export default function CodeBlock({ code, language }: CodeBlockProps) {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 text-xs text-[var(--text-secondary)]">
+            <button type="button" aria-pressed={wrap} onClick={() => setWrap(!wrap)} className="cursor-pointer hover:text-[var(--accent)]">
+              {wrap ? "取消换行" : "换行"}
+            </button>
+            <button type="button" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} className="cursor-pointer hover:text-[var(--accent)]">
+              {collapsed ? "展开" : "折叠"}
+            </button>
             {copied ? (
               <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent)]">
                 <svg
@@ -145,7 +86,7 @@ export default function CodeBlock({ code, language }: CodeBlockProps) {
               title="复制"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(code.replace(/\n$/, ""));
+                  await navigator.clipboard.writeText(element.current?.textContent ?? "");
                   setCopied(true);
                   window.setTimeout(() => setCopied(false), 1500);
                 } catch {
@@ -171,11 +112,14 @@ export default function CodeBlock({ code, language }: CodeBlockProps) {
           </div>
         </div>
 
-        <pre className="m-0 overflow-x-auto bg-[var(--bg-surface-solid)] p-4 font-mono text-[13px] leading-relaxed text-[var(--text-primary)]">
+        <pre hidden={collapsed} className="m-0 overflow-x-auto bg-[var(--bg-surface-solid)] p-4 font-mono text-[13px] leading-relaxed text-[var(--text-primary)]">
           <code
             className={`hljs${language ? ` language-${language}` : ""}`}
-            style={{ background: "transparent" }}
-            dangerouslySetInnerHTML={{ __html: html }}
+            ref={element}
+            style={{ background: "transparent", whiteSpace: wrap ? "pre-wrap" : "pre", overflowWrap: "anywhere" }}
+            {...(highlighted === undefined
+              ? { children: code }
+              : { dangerouslySetInnerHTML: { __html: highlighted } })}
           />
         </pre>
       </div>

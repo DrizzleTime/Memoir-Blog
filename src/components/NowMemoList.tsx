@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { LoadMore } from "@/components/ui/LoadMore";
 import { MutedText } from "@/components/ui";
 import MemoItem from "@/components/MemoItem";
 import { getShanghaiDayInfo } from "@/lib/date";
@@ -43,13 +45,26 @@ export function NowMemoList({
   initialHasMore,
   pageSize = 10,
 }: NowMemoListProps) {
+  const router = useRouter();
+  useEffect(() => {
+    const openLegacyLink = () => {
+      const match = /^#memo-([1-9]\d*)$/.exec(window.location.hash);
+      if (match) router.replace(`/now/${match[1]}`);
+    };
+    openLegacyLink();
+    window.addEventListener("hashchange", openLegacyLink);
+    return () => window.removeEventListener("hashchange", openLegacyLink);
+  }, [router]);
+
   const [memos, setMemos] = useState<PublicMemoListItem[]>(initialMemos);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialHasMore);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const loadMore = async () => {
     if (loading || !hasMore) return;
+    setFailed(false);
     setLoading(true);
 
     try {
@@ -57,7 +72,7 @@ export function NowMemoList({
       const res = await fetch(
         `/api/memos/now?page=${nextPage}&page_size=${pageSize}`
       );
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(res.statusText);
 
       const data = (await res.json()) as {
         memos: PublicMemoListItem[];
@@ -73,6 +88,7 @@ export function NowMemoList({
       setPage(data.page);
       setHasMore(data.hasMore);
     } catch (error) {
+      setFailed(true);
       console.error("Failed to load more memos:", error);
     } finally {
       setLoading(false);
@@ -130,18 +146,7 @@ export function NowMemoList({
         })}
       </div>
 
-      {hasMore ? (
-        <div className="mt-10 flex justify-center">
-          <button
-            type="button"
-            onClick={loadMore}
-            disabled={loading}
-            className="glass-panel glass-panel-hover inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-55"
-          >
-            {loading ? "加载中..." : "加载更多"}
-          </button>
-        </div>
-      ) : null}
+      {hasMore && <LoadMore loading={loading} failed={failed} onClick={loadMore} />}
     </>
   );
 }

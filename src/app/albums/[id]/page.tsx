@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container, MutedText, RawImg } from "@/components/ui";
+import { getPhotoInfoMap } from "@/lib/photo-info";
 import { formatLongDateCN } from "@/lib/date";
 import { getPublicAlbumDetail } from "@/lib/public-content";
 
@@ -32,6 +33,7 @@ export default async function AlbumDetailPage({ params }: AlbumPageProps) {
   const album = await getPublicAlbumDetail(albumId);
 
   if (!album) notFound();
+  const photos = await getPhotoInfoMap(album.images.map((image) => image.url));
 
   return (
     <Container>
@@ -72,8 +74,11 @@ export default async function AlbumDetailPage({ params }: AlbumPageProps) {
               className="memoir-image-link block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
             >
               <RawImg
+                sizes="(min-width: 1024px) 420px, (min-width: 640px) 45vw, 95vw"
                 src={image.url}
                 alt={image.alt}
+                width={photos.get(image.url)?.width}
+                height={photos.get(image.url)?.height}
                 className="h-auto w-full object-cover"
                 loading="lazy"
               />

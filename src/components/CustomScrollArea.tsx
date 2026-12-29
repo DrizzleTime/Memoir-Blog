@@ -77,7 +77,7 @@ export function CustomScrollArea({ children, className }: CustomScrollAreaProps)
   // Reset scroll to top on route change
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) {
+    if (el && !window.location.hash) {
       el.scrollTop = 0;
     }
     scheduleSync();
@@ -207,6 +207,7 @@ export function CustomScrollArea({ children, className }: CustomScrollAreaProps)
     <div className={cn("relative flex min-w-0 flex-1 flex-col lg:h-screen", className)}>
       <div
         ref={scrollRef}
+        data-page-scroll=""
         onScroll={handleScroll}
         className="memoir-scroll-hide flex min-h-0 min-w-0 flex-1 flex-col lg:overflow-y-auto"
       >

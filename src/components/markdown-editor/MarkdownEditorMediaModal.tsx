@@ -124,6 +124,7 @@ export function MarkdownEditorMediaModal({
                   >
                     {image ? (
                       <RawImg
+                        sizes="160px"
                         src={url}
                         alt={displayName}
                         style={{ width: "100%", height: "100%", objectFit: "cover" }}

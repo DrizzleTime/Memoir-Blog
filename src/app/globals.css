@@ -209,6 +209,30 @@ body {
   color: var(--text-primary);
 }
 
+#article-body :is(h2, h3)[id] {
+  scroll-margin-top: 8rem;
+}
+
+@media (min-width: 1024px) {
+  #article-body :is(h2, h3)[id] {
+    scroll-margin-top: 2rem;
+  }
+}
+
+#article-body :is(h2, h3) > button {
+  margin-inline-start: .65rem;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  vertical-align: middle;
+  font-size: .875rem;
+}
+
+[id^="comment-"]:target {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
 .prose h2 {
   margin-top: 2.4em;
   margin-bottom: 0.85em;

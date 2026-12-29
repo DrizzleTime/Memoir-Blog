@@ -1,25 +1,27 @@
 import { NextResponse } from "next/server";
+import { getCommentList } from "@/lib/comment-pages";
 import { prisma } from "@/lib/prisma";
-import { getPublicArticleRecord } from "@/lib/public-content";
-import { buildPublicCommentTree } from "@/lib/comments";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(_: Request, { params }: RouteParams) {
+export async function GET(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const articleId = parseInt(id, 10);
+    const articleId = Number(id);
 
-    if (isNaN(articleId)) {
+    if (!/^[1-9]\d*$/.test(id) || articleId > 2147483647) {
       return NextResponse.json(
         { detail: "无效的文章ID" },
         { status: 400 }
       );
     }
 
-    const article = await getPublicArticleRecord(articleId);
+    const article = await prisma.article.findUnique({
+      where: { id: articleId, status: "PUBLISHED" },
+      select: { id: true },
+    });
     if (!article) {
       return NextResponse.json(
         { detail: "文章不存在" },
@@ -27,18 +29,7 @@ export async function GET(_: Request, { params }: RouteParams) {
       );
     }
 
-    const comments = await prisma.comment.findMany({
-      where: {
-        articleId,
-        isApproved: true,
-      },
-      include: { author: true },
-      orderBy: { createdAt: "asc" },
-    });
-
-    const tree = buildPublicCommentTree(comments);
-
-    return NextResponse.json(tree);
+    return await getCommentList(request, { type: "article", id: articleId });
   } catch (error) {
     console.error("Get article comments error:", error);
     return NextResponse.json(

@@ -30,6 +30,7 @@ export function FileGrid({ files, onPreview }: FileGridProps) {
             }}
           >
             <RawImg
+              sizes="180px"
               src={url}
               alt={displayName}
               loading="lazy"

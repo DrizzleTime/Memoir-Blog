@@ -26,6 +26,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1"
+
+      - name: Check application
+        env:
+          DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder
+        run: |
+          bun install --frozen-lockfile
+          bunx prisma generate
+          bun run lint
+          bunx tsc --noEmit
+          bun test
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 

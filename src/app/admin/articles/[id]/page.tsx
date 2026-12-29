@@ -31,6 +31,7 @@ import type {
   ArticleResponse,
 } from "@/types";
 import MarkdownView from "@/components/MarkdownView";
+import type { DraftHandle } from "@/components/admin/article-editor/LocalDraft";
 import ArticleEditorShell from "@/components/admin/article-editor/ArticleEditorShell";
 import { useArticleEditorCommon } from "@/components/admin/article-editor/useArticleEditorCommon";
 import type { ArticleFormValues } from "@/components/admin/article-editor/types";
@@ -41,6 +42,7 @@ export default function EditArticlePage() {
   const params = useParams();
   const articleId = params.id as string;
   const [form] = Form.useForm<ArticleFormValues>();
+  const draftRef = useRef<DraftHandle>(null);
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -164,6 +166,7 @@ export default function EditArticlePage() {
       }
 
       const updatedArticle = (await response.json()) as ArticleResponse;
+      draftRef.current?.markSaved();
       await fetchHistories();
 
       const historySuffix = updatedArticle.history_created ? "，已生成历史版本" : "";
@@ -276,6 +279,8 @@ export default function EditArticlePage() {
       {contextHolder}
 
       <ArticleEditorShell
+        draftRef={draftRef}
+        draftId={articleId}
         pageTitle="编辑文章"
         form={form}
         onSubmit={handleSubmit}
@@ -377,7 +382,27 @@ export default function EditArticlePage() {
           setPreviewOpen(false);
           setPreviewHistory(null);
         }}
-        footer={null}
+        footer={previewHistory && !previewLoading ? (
+          <Button
+            type="primary"
+            onClick={() => {
+              const categoryId = categories.some(({ id }) => id === previewHistory.category_id)
+                ? previewHistory.category_id
+                : null;
+              form.setFieldsValue({
+                title: previewHistory.title,
+                summary: previewHistory.summary || "",
+                cover_image: previewHistory.cover_image || "",
+                category_id: categoryId,
+              });
+              setContent(previewHistory.content);
+              setPreviewOpen(false);
+              messageApi.success("已恢复到编辑器，保存前不会更改线上内容");
+            }}
+          >
+            恢复到编辑器
+          </Button>
+        ) : null}
         width={960}
       >
         {previewLoading ? (
@@ -423,6 +448,19 @@ export default function EditArticlePage() {
               </Card>
             ) : null}
 
+            <details>
+              <summary style={{ cursor: "pointer" }}>与当前正文对比</summary>
+              <div className="grid grid-cols-1 gap-3 pt-3 sm:grid-cols-2">
+                {[
+                  { label: "历史版本", value: previewHistory.content },
+                  { label: "当前编辑", value: content },
+                ].map(({ label, value }) => (
+                  <Card key={label} size="small" title={label} className="min-w-0">
+                    <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-all">{value}</pre>
+                  </Card>
+                ))}
+              </div>
+            </details>
             <Card title="正文" size="small">
               <MarkdownView content={previewHistory.content} variant="editor" />
             </Card>

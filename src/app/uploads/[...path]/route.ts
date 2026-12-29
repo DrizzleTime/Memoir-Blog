@@ -7,6 +7,8 @@ import {
   isMemoirWebp,
   readImageExif,
 } from "@/lib/webp";
+import { getImageVariant } from "@/lib/image-variants";
+import { parseImageWidth } from "@/lib/image-sizes";
 import fs from "fs";
 import path from "path";
 import { Readable } from "stream";
@@ -58,13 +60,17 @@ export async function GET(
     const webpPath = isConvertibleImage(resolvedPath)
       ? getWebpPath(resolvedPath)
       : resolvedPath;
-    const exif = path.extname(webpPath).toLowerCase() === ".webp"
-      ? await readImageExif(webpPath)
-      : null;
+    const exif = await readImageExif(webpPath)
+      ?? (webpPath !== resolvedPath ? await readImageExif(resolvedPath) : null);
 
     return NextResponse.json(exif, {
       headers: { "Cache-Control": "no-store" },
     });
+  }
+
+  const width = parseImageWidth(request.nextUrl.searchParams.get("w"));
+  if (width) {
+    resolvedPath = await getImageVariant(resolvedPath, width) ?? resolvedPath;
   }
 
   // 如果请求的是图片文件（非 memoir.webp），检查是否有 WebP 版本

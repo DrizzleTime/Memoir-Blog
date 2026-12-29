@@ -9,7 +9,10 @@ import remarkHtmlRender from "@/lib/remark-html-render";
 import LinkPreviewCard from "@/components/LinkPreviewCard";
 import { getStandaloneUrlFromParagraph } from "@/lib/markdown-standalone-link";
 import CodeBlock from "@/components/CodeBlock";
-import { parseMarkdownImageLine } from "@/lib/markdown-image";
+import { getMarkdownBlocks, type ContentBlock } from "@/lib/markdown-blocks";
+import type { ArticleHeading } from "@/lib/article-outline";
+import type { PhotoInfo } from "@/lib/photo-info";
+import { CopyLink } from "@/components/CopyLink";
 
 type MarkdownViewVariant = "article" | "comment" | "memo" | "editor";
 
@@ -27,96 +30,12 @@ type HastElement = {
 
 interface MarkdownViewProps {
   content: string;
+  blocks?: ContentBlock[];
+  photos?: Map<string, PhotoInfo>;
+  headings?: ArticleHeading[];
+  highlight?: (code: string, language?: string) => string;
   variant?: MarkdownViewVariant;
   className?: string;
-}
-
-interface ContentBlock {
-  type: "markdown" | "gallery";
-  content: string;
-  images?: { src: string; alt: string }[];
-}
-
-function parseContentBlocks(
-  content: string,
-  { enableGallery }: { enableGallery: boolean }
-): ContentBlock[] {
-  const lines = content.split("\n");
-  const blocks: ContentBlock[] = [];
-
-  let currentMarkdown: string[] = [];
-  let currentImages: { src: string; alt: string; raw: string }[] = [];
-
-  const flushMarkdown = () => {
-    if (currentMarkdown.length === 0) return;
-    const text = currentMarkdown.join("\n").trim();
-    if (text) {
-      blocks.push({ type: "markdown", content: text });
-    }
-    currentMarkdown = [];
-  };
-
-  const flushImages = () => {
-    if (currentImages.length === 0) return;
-
-    if (enableGallery && currentImages.length > 2) {
-      blocks.push({
-        type: "gallery",
-        content: "",
-        images: currentImages.map(({ src, alt }) => ({ src, alt })),
-      });
-    } else {
-      for (const img of currentImages) {
-        blocks.push({
-          type: "markdown",
-          content: img.raw,
-        });
-      }
-    }
-
-    currentImages = [];
-  };
-
-  for (const line of lines) {
-    const parsed = parseMarkdownImageLine(line);
-
-    if (parsed) {
-      flushMarkdown();
-      currentImages.push({ alt: parsed.alt, src: parsed.src, raw: parsed.raw });
-      continue;
-    }
-
-    if (line.trim() === "" && currentImages.length > 0) {
-      currentMarkdown.push(line);
-      continue;
-    }
-
-    flushImages();
-    currentMarkdown.push(line);
-  }
-
-  flushImages();
-  flushMarkdown();
-
-  return blocks;
-}
-
-function mergeMarkdownBlocks(blocks: ContentBlock[]): ContentBlock[] {
-  const merged: ContentBlock[] = [];
-
-  for (const block of blocks) {
-    if (
-      block.type === "markdown" &&
-      merged.length > 0 &&
-      merged[merged.length - 1].type === "markdown"
-    ) {
-      merged[merged.length - 1].content += "\n\n" + block.content;
-    } else {
-      merged.push(block);
-    }
-  }
-
-  return merged;
 }
 
 function isTextNode(node: unknown): node is HastText {
@@ -168,13 +87,21 @@ function getStandaloneImageFromParagraph(
 
 export default function MarkdownView({
   content,
+  blocks = getMarkdownBlocks(content),
+  headings = [],
+  highlight,
+  photos,
   variant = "article",
   className,
 }: MarkdownViewProps) {
   const allowHtml = variant !== "comment";
-  const blocks = mergeMarkdownBlocks(
-    parseContentBlocks(content, { enableGallery: true })
-  );
+  const headingIds = new Map(headings.map((heading) => [
+    `${heading.blockIndex}:${heading.offset}`, heading.id,
+  ]));
+  const dimensions = (src: string) => {
+    const info = photos?.get(src);
+    return info ? { width: info.width, height: info.height } : {};
+  };
 
   const proseClassName = cn(
     "prose prose-neutral max-w-none break-words",
@@ -191,7 +118,8 @@ export default function MarkdownView({
     <div className={proseClassName}>
       {blocks.map((block, blockIndex) => {
         if (block.type === "gallery" && block.images) {
-          return <ImageGallery key={blockIndex} images={block.images} />;
+          const images = block.images.map((image) => ({ ...image, ...dimensions(image.src) }));
+          return <ImageGallery key={blockIndex} images={images} />;
         }
 
         return (
@@ -201,6 +129,24 @@ export default function MarkdownView({
             remarkPlugins={remarkPlugins}
             rehypePlugins={rehypePlugins}
             components={{
+              h2: ({ node, children, ...props }) => {
+                const id = headingIds.get(`${blockIndex}:${node?.position?.start.offset}`);
+                return (
+                  <h2 {...props} id={id ?? props.id}>
+                    {children}
+                    {id && <CopyLink href={`#${id}`} label="#" />}
+                  </h2>
+                );
+              },
+              h3: ({ node, children, ...props }) => {
+                const id = headingIds.get(`${blockIndex}:${node?.position?.start.offset}`);
+                return (
+                  <h3 {...props} id={id ?? props.id}>
+                    {children}
+                    {id && <CopyLink href={`#${id}`} label="#" />}
+                  </h3>
+                );
+              },
               p: ({ node, children, ...props }) => {
                 const url = getStandaloneUrlFromParagraph(node);
                 if (url) {
@@ -218,6 +164,7 @@ export default function MarkdownView({
                     <figure>
                       <MarkdownImage
                         src={standaloneImage.src}
+                        {...dimensions(standaloneImage.src)}
                         alt={standaloneImage.alt}
                         title={standaloneImage.title}
                         loading="lazy"
@@ -250,7 +197,9 @@ export default function MarkdownView({
                     (first.props as { children?: unknown }).children ?? ""
                   ).replace(/\n$/, "");
 
-                  return <CodeBlock code={code} language={language} />;
+                  return highlight
+                    ? <CodeBlock html={highlight(code, language)} language={language} />
+                    : <CodeBlock code={code} language={language} />;
                 }
 
                 return <pre {...props}>{children}</pre>;
@@ -282,6 +231,7 @@ export default function MarkdownView({
                 return (
                   <MarkdownImage
                     src={normalizedSrc}
+                    {...dimensions(normalizedSrc)}
                     alt={alt || ""}
                     loading="lazy"
                     {...props}

@@ -2,66 +2,24 @@ import { randomInt } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@/generated/prisma/client";
+import { yearBounds, type ArchiveFilters } from "@/lib/archive";
+import { Prisma } from "@/generated/prisma/client";
 import { buildPublishedArticleWhere } from "@/lib/article-status.server";
-import { buildPublicCommentTree } from "@/lib/comments";
-import { stripMarkdownImages } from "@/lib/markdown-image";
+import { getCommentCounts, getCommentPage } from "@/lib/comment-pages";
 import { HOME_ARTICLES_CACHE_TAG } from "@/lib/revalidate";
 import type {
   PublicArticleDetail,
   PublicArticleListItem,
   PublicArticleNavigationItem,
-  PublicArticleSearchItem,
   PublicLinkItem,
   PublicMemoListItem,
 } from "@/types";
 
 const DEFAULT_PAGE_SIZE = 10;
-const SEARCH_EXCERPT_LENGTH = 140;
 
 function normalizePage(page: number): number {
   if (!Number.isFinite(page) || page < 1) return 1;
   return Math.floor(page);
-}
-
-function normalizeSearchText(text: string): string {
-  return stripMarkdownImages(text)
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^\s*[-*+>]\s+/gm, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function buildSearchExcerpt(content: string, query: string): string {
-  const normalizedContent = normalizeSearchText(content);
-
-  if (!normalizedContent) {
-    return "";
-  }
-
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const contentForMatch = normalizedContent.toLocaleLowerCase();
-  const matchedIndex = normalizedQuery
-    ? contentForMatch.indexOf(normalizedQuery)
-    : -1;
-
-  if (matchedIndex < 0) {
-    return normalizedContent.length > SEARCH_EXCERPT_LENGTH
-      ? `${normalizedContent.slice(0, SEARCH_EXCERPT_LENGTH).trim()}...`
-      : normalizedContent;
-  }
-
-  const start = Math.max(0, matchedIndex - 40);
-  const end = Math.min(
-    normalizedContent.length,
-    matchedIndex + query.length + 80
-  );
-  const excerpt = normalizedContent.slice(start, end).trim();
-
-  return `${start > 0 ? "..." : ""}${excerpt}${end < normalizedContent.length ? "..." : ""}`;
 }
 
 function mapArticleNavigation(item: {
@@ -78,27 +36,52 @@ function mapArticleNavigation(item: {
   };
 }
 
-export function getPublicHomeArticles(page: number, pageSize = DEFAULT_PAGE_SIZE) {
+export const getArchiveOptions = unstable_cache(async () => {
+  const [categories, years] = await Promise.all([
+    prisma.category.findMany({
+      where: { articles: { some: buildPublishedArticleWhere() } },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.$queryRaw<{ year: number }[]>`
+      SELECT DISTINCT extract(year FROM coalesce(published_at, created_at) + interval '8 hours')::int AS year
+      FROM articles WHERE status = 'PUBLISHED' ORDER BY year DESC
+    `,
+  ]);
+  return { categories, years: years.map(({ year }) => year) };
+}, ["archive-options"], { tags: [HOME_ARTICLES_CACHE_TAG], revalidate: 300 });
+
+export function getPublicHomeArticles(
+  page: number,
+  pageSize = DEFAULT_PAGE_SIZE,
+  filters: ArchiveFilters = {}
+) {
   const currentPage = normalizePage(page);
-  if (pageSize === 20 && currentPage <= 5) {
+  if (!filters.year && !filters.category && pageSize === 20 && currentPage <= 5) {
     return getCachedHomeArticles(currentPage, pageSize);
   }
 
-  return queryPublicHomeArticles(currentPage, pageSize);
+  return queryPublicHomeArticles(currentPage, pageSize, filters);
 }
 
 async function queryPublicHomeArticles(
   page: number,
-  pageSize: number
+  pageSize: number,
+  filters: ArchiveFilters = {}
 ): Promise<{
   page: number;
   hasMore: boolean;
   articles: PublicArticleListItem[];
 }> {
   const offset = (page - 1) * pageSize;
-  const homeVisibleArticleWhere: Prisma.ArticleWhereInput = {
-    OR: [buildPublishedArticleWhere(), { status: "PRIVATE" }],
-  };
+  const range = filters.year && yearBounds(filters.year);
+  const homeVisibleArticleWhere: Prisma.ArticleWhereInput = filters.year || filters.category
+    ? {
+        ...buildPublishedArticleWhere(),
+        categoryId: filters.category,
+        ...(range ? { OR: [{ publishedAt: range }, { publishedAt: null, createdAt: range }] } : {}),
+      }
+    : { OR: [buildPublishedArticleWhere(), { status: "PRIVATE" }] };
 
   const articles = await prisma.article.findMany({
     where: homeVisibleArticleWhere,
@@ -147,145 +130,35 @@ const getCachedHomeArticles = unstable_cache(queryPublicHomeArticles, ["public-h
   tags: [HOME_ARTICLES_CACHE_TAG],
 });
 
-export async function getPublicSearchPageData(
-  query: string,
-  page: number,
-  pageSize = DEFAULT_PAGE_SIZE
-): Promise<{
-  page: number;
-  total: number;
-  hasMore: boolean;
-  articles: PublicArticleSearchItem[];
-}> {
-  const normalizedQuery = query.trim();
-  const currentPage = normalizePage(page);
-
-  if (!normalizedQuery) {
-    return {
-      page: currentPage,
-      total: 0,
-      hasMore: false,
-      articles: [],
-    };
-  }
-
-  const offset = (currentPage - 1) * pageSize;
-  const where: Prisma.ArticleWhereInput = {
-    AND: [
-      buildPublishedArticleWhere(),
-      {
-        OR: [
-          {
-            title: {
-              contains: normalizedQuery,
-              mode: "insensitive",
-            },
-          },
-          {
-            content: {
-              contains: normalizedQuery,
-              mode: "insensitive",
-            },
-          },
-        ],
-      },
-    ],
-  };
-
-  const [articles, total] = await Promise.all([
-    prisma.article.findMany({
-      where,
-      select: {
-        id: true,
-        title: true,
-        content: true,
-        publishedAt: true,
-        createdAt: true,
-      },
-      orderBy: [
-        {
-          publishedAt: {
-            sort: "desc",
-            nulls: "last",
-          },
-        },
-        { createdAt: "desc" },
-        { id: "desc" },
-      ],
-      skip: offset,
-      take: pageSize + 1,
-    }),
-    prisma.article.count({ where }),
-  ]);
-
-  const hasMore = articles.length > pageSize;
-  const displayArticles = articles.slice(0, pageSize);
-
-  return {
-    page: currentPage,
-    total,
-    hasMore,
-    articles: displayArticles.map((article: (typeof displayArticles)[number]) => ({
-      id: article.id,
-      title: article.title,
-      excerpt: buildSearchExcerpt(article.content, normalizedQuery),
-      displayAt: (article.publishedAt || article.createdAt).toISOString(),
-    })),
-  };
-}
-
 export async function getPublicNowPageData(
   page: number,
   pageSize = DEFAULT_PAGE_SIZE
 ): Promise<{
   page: number;
-  totalCount: number;
   hasMore: boolean;
   memos: PublicMemoListItem[];
 }> {
   const currentPage = normalizePage(page);
   const offset = (currentPage - 1) * pageSize;
 
-  const [memos, totalCount] = await Promise.all([
-    prisma.memo.findMany({
-      where: { isPublished: true },
-      select: {
-        id: true,
-        content: true,
-        createdAt: true,
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: offset,
-      take: pageSize + 1,
-    }),
-    prisma.memo.count({ where: { isPublished: true } }),
-  ]);
+  const memos = await prisma.memo.findMany({
+    where: { isPublished: true },
+    select: {
+      id: true,
+      content: true,
+      createdAt: true,
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: offset,
+    take: pageSize + 1,
+  });
 
   const hasMore = memos.length > pageSize;
   const displayMemos = memos.slice(0, pageSize);
-  const memoCommentCounts = displayMemos.length
-    ? await prisma.comment.groupBy({
-        by: ["memoId"],
-        where: {
-          memoId: {
-            in: displayMemos.map((memo: (typeof displayMemos)[number]) => memo.id),
-          },
-          isApproved: true,
-        },
-        _count: {
-          _all: true,
-        },
-      })
-    : [];
-  const commentCountMap = new Map<number, number>(
-    memoCommentCounts
-      .filter((item) => item.memoId !== null)
-      .map((item) => [item.memoId as number, item._count._all])
-  );
+  const commentCountMap = await getCommentCounts("memo", displayMemos.map(({ id }) => id));
 
   return {
     page: currentPage,
-    totalCount,
     hasMore,
     memos: displayMemos.map((memo: (typeof displayMemos)[number]) => ({
       id: memo.id,
@@ -341,9 +214,17 @@ export async function getPublicLinksPageData(): Promise<{
 const getPublishedArticleRecord = cache(async (articleId: number) => {
   const article = await prisma.article.findUnique({
     where: { id: articleId },
-    include: {
-      author: true,
-      category: true,
+    select: {
+      id: true,
+      title: true,
+      content: true,
+      coverImage: true,
+      summary: true,
+      status: true,
+      publishedAt: true,
+      updatedAt: true,
+      author: { select: { username: true, nickname: true } },
+      category: { select: { id: true, name: true } },
     },
   });
 
@@ -357,6 +238,7 @@ const getPublishedArticleRecord = cache(async (articleId: number) => {
 const getPublishedMemoRecord = cache(async (memoId: number) => {
   const memo = await prisma.memo.findUnique({
     where: { id: memoId },
+    select: { id: true, isPublished: true, content: true, createdAt: true, updatedAt: true },
   });
 
   if (!memo || !memo.isPublished) {
@@ -390,12 +272,8 @@ export const getPublicArticleDetail = cache(
       return null;
     }
 
-    const [comments, previousArticle, nextArticle] = await Promise.all([
-      prisma.comment.findMany({
-        where: { articleId, isApproved: true },
-        include: { author: true },
-        orderBy: { createdAt: "asc" },
-      }),
+    const [commentPage, previousArticle, nextArticle] = await Promise.all([
+      getCommentPage({ type: "article", id: articleId }),
       article.publishedAt
         ? prisma.article.findFirst({
             where: {
@@ -440,10 +318,11 @@ export const getPublicArticleDetail = cache(
       coverImage: article.coverImage,
       authorName: article.author.nickname || article.author.username,
       authorUsername: article.author.username,
+      categoryId: article.category?.id ?? null,
       category: article.category?.name || null,
       publishedAt: article.publishedAt?.toISOString() || null,
       updatedAt: article.updatedAt.toISOString(),
-      comments: buildPublicCommentTree(comments),
+      commentPage,
       previousArticle: mapArticleNavigation(previousArticle),
       nextArticle: mapArticleNavigation(nextArticle),
     };
@@ -529,6 +408,14 @@ export async function getPublishedArticlesForFeed(limit = 20) {
     include: { author: true },
     orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
     take: limit,
+  });
+}
+
+export async function getPublishedMemosForSitemap() {
+  return prisma.memo.findMany({
+    where: { isPublished: true },
+    select: { id: true, updatedAt: true },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
   });
 }
 

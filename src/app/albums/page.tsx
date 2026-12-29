@@ -18,6 +18,12 @@ export default async function AlbumsPage() {
 
   return (
     <Container>
+      <header className="mb-7 flex items-center justify-between gap-4">
+        <h1 className="font-serif text-2xl font-semibold">相册</h1>
+        <Link href="/albums/timeline" className="text-sm text-[var(--text-secondary)] hover:text-[var(--accent)]">
+          照片时间线 →
+        </Link>
+      </header>
       {albums.length > 0 ? (
         <ul
           className="grid grid-cols-1 gap-6 sm:grid-cols-2"
@@ -32,6 +38,7 @@ export default async function AlbumsPage() {
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--bg-subtle)]">
                   {album.coverImage ? (
                     <RawImg
+                      sizes="(min-width: 1024px) 420px, (min-width: 640px) 45vw, 95vw"
                       src={album.coverImage}
                       alt={album.title}
                       className="h-full w-full object-cover"

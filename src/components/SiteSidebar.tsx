@@ -21,13 +21,19 @@ const NAV_ITEMS = [
     href: "/now",
     label: "动态",
     en: "Now",
-    match: (p: string) => p === "/now",
+    match: (p: string) => p === "/now" || p.startsWith("/now/"),
   },
   {
     href: "/albums",
     label: "相册",
     en: "Albums",
     match: (p: string) => p === "/albums" || p.startsWith("/albums/"),
+  },
+  {
+    href: "/memories",
+    label: "回顾",
+    en: "Memories",
+    match: (p: string) => p === "/memories",
   },
   {
     href: "/links",

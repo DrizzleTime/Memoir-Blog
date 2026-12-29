@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { scheduleCommentModeration } from "@/lib/comment-moderation";
-import { mapCommentResponse } from "@/lib/comments";
+import { commentSelect, getCommentTarget, mapCommentResponse } from "@/lib/comments";
+import { findThreadRoot } from "@/lib/comment-pages";
 import { commentUpdateSchema } from "@/lib/validation";
 import { revalidateCommentTarget } from "@/lib/revalidate";
 
@@ -13,9 +14,9 @@ interface RouteParams {
 export async function GET(_: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const commentId = parseInt(id, 10);
+    const commentId = Number(id);
 
-    if (isNaN(commentId)) {
+    if (!/^[1-9]\d*$/.test(id) || commentId > 2147483647) {
       return NextResponse.json(
         { detail: "无效的评论ID" },
         { status: 400 }
@@ -23,11 +24,15 @@ export async function GET(_: NextRequest, { params }: RouteParams) {
     }
 
     const comment = await prisma.comment.findUnique({
-      where: { id: commentId, isApproved: true },
-      include: { author: true },
+      where: {
+        id: commentId,
+        isApproved: true,
+        OR: [{ article: { status: "PUBLISHED" } }, { memo: { isPublished: true } }],
+      },
+      select: commentSelect,
     });
 
-    if (!comment) {
+    if (!comment || (comment.parentId && !await findThreadRoot(getCommentTarget(comment), comment.id))) {
       return NextResponse.json(
         { detail: "评论不存在" },
         { status: 404 }
@@ -39,7 +44,7 @@ export async function GET(_: NextRequest, { params }: RouteParams) {
         parentId: commentId,
         isApproved: true,
       },
-      include: { author: true },
+      select: commentSelect,
     });
 
     const response = mapCommentResponse(comment);
@@ -58,9 +63,9 @@ export async function GET(_: NextRequest, { params }: RouteParams) {
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const commentId = parseInt(id, 10);
+    const commentId = Number(id);
 
-    if (isNaN(commentId)) {
+    if (!/^[1-9]\d*$/.test(id) || commentId > 2147483647) {
       return NextResponse.json(
         { detail: "无效的评论ID" },
         { status: 400 }
@@ -77,7 +82,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const comment = await prisma.comment.findUnique({
       where: { id: commentId },
-      include: { author: true },
+      select: commentSelect,
     });
 
     if (!comment) {
@@ -111,7 +116,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const updatedComment = await prisma.comment.update({
       where: { id: commentId },
       data: { content },
-      include: { author: true },
+      select: commentSelect,
     });
 
     revalidateCommentTarget({
@@ -133,9 +138,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const commentId = parseInt(id, 10);
+    const commentId = Number(id);
 
-    if (isNaN(commentId)) {
+    if (!/^[1-9]\d*$/.test(id) || commentId > 2147483647) {
       return NextResponse.json(
         { detail: "无效的评论ID" },
         { status: 400 }

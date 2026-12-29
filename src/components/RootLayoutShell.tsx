@@ -46,9 +46,7 @@ export function RootLayoutShell({
           <SiteSidebar siteName={siteName} siteTagline={siteTagline} />
           <CustomScrollArea>
             <PageMain>
-              <Suspense fallback={children}>
-                <PageTransition>{children}</PageTransition>
-              </Suspense>
+              <PageTransition>{children}</PageTransition>
             </PageMain>
             <PageFooter>
               <div className="text-[var(--text-muted)]">

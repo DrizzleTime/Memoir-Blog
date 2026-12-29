@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Form, message } from "antd";
 import { useRouter } from "next/navigation";
 import { useAdminAuth, useAuthFetch } from "@/lib/admin-auth";
+import type { DraftHandle } from "@/components/admin/article-editor/LocalDraft";
 import ArticleEditorShell from "@/components/admin/article-editor/ArticleEditorShell";
 import { useArticleEditorCommon } from "@/components/admin/article-editor/useArticleEditorCommon";
 import type { ArticleFormValues } from "@/components/admin/article-editor/types";
 
 export default function CreateArticlePage() {
   const [form] = Form.useForm<ArticleFormValues>();
+  const draftRef = useRef<DraftHandle>(null);
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
@@ -60,6 +62,7 @@ export default function CreateArticlePage() {
       }
 
       const createdArticle = (await response.json()) as { id: number };
+      draftRef.current?.markSaved();
 
       if (submitActionRef.current === "PUBLISHED") {
         messageApi.success("文章发布成功");
@@ -86,6 +89,8 @@ export default function CreateArticlePage() {
       {contextHolder}
 
       <ArticleEditorShell
+        draftRef={draftRef}
+        draftId="new"
         pageTitle="新建文章"
         form={form}
         onSubmit={handleSubmit}

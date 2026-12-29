@@ -5,20 +5,22 @@ import { RawImg } from "./RawImg";
 import { md5 } from "@/lib/md5";
 
 interface AvatarProps {
+  src?: string | null;
   email?: string | null;
   name?: string | null;
   size?: number;
 }
 
-export function Avatar({ email, name, size = 40 }: AvatarProps) {
+export function Avatar({ src, email, name, size = 40 }: AvatarProps) {
   const avatarUrl = useMemo(() => {
+    if (src) return src;
     if (email) {
       const hash = md5(email.toLowerCase().trim());
       return `https://cn.cravatar.com/avatar/${hash}?d=identicon&s=${size * 2}`;
     }
     const seed = encodeURIComponent(name || "anonymous");
     return `https://api.dicebear.com/7.x/identicon/svg?seed=${seed}&size=${size * 2}`;
-  }, [email, name, size]);
+  }, [src, email, name, size]);
 
   const initial = (name || email || "?")[0].toUpperCase();
 
@@ -30,6 +32,7 @@ export function Avatar({ email, name, size = 40 }: AvatarProps) {
       <RawImg
         src={avatarUrl}
         alt={name || "avatar"}
+        loading="lazy"
         width={size}
         height={size}
         className="w-full h-full object-cover"

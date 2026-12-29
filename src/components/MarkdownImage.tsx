@@ -32,6 +32,7 @@ export default function MarkdownImage({
     <>
       <RawImg
         src={normalizedSrc}
+        sizes="(min-width: 1024px) 760px, 95vw"
         alt={alt}
         {...props}
         className={cn("cursor-pointer", className)}

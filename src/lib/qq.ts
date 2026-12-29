@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { resolveSiteUrl } from "@/lib/site";
 import { revalidateMemos } from "@/lib/revalidate";
 import { saveBufferAsUploadFile } from "@/lib/upload-file";
 
@@ -238,6 +239,7 @@ export async function publishQQMessageAsMemo(config: QQConfig, data: unknown) {
   if (existing) return;
 
   let appended = false;
+  let publishedId: number | undefined;
   try {
     const blocks = text ? [text] : [];
     for (const attachment of message.attachments ?? []) {
@@ -253,10 +255,11 @@ export async function publishQQMessageAsMemo(config: QQConfig, data: unknown) {
 
     const target = parentSourceMessageId && await prisma.memoSourceMessage.findUnique({
       where: { sourceMessageId: parentSourceMessageId },
-      select: { memoId: true, rootSourceMessageId: true },
+      select: { memoId: true, rootSourceMessageId: true, memo: { select: { isPublished: true } } },
     });
     appended = Boolean(target);
     if (target) {
+      if (target.memo.isPublished) publishedId = target.memoId;
       await prisma.$transaction([
         prisma.memoSourceMessage.create({
           data: {
@@ -272,7 +275,8 @@ export async function publishQQMessageAsMemo(config: QQConfig, data: unknown) {
         `,
       ]);
     } else {
-      await prisma.memo.create({
+      const memo = await prisma.memo.create({
+        select: { id: true },
         data: {
           content,
           isPublished: true,
@@ -281,6 +285,7 @@ export async function publishQQMessageAsMemo(config: QQConfig, data: unknown) {
           sourceMessages: { create: { sourceMessageId, parentSourceMessageId } },
         },
       });
+      publishedId = memo.id;
     }
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "P2002") return;
@@ -289,5 +294,9 @@ export async function publishQQMessageAsMemo(config: QQConfig, data: unknown) {
     throw error;
   }
   revalidateMemos();
-  await sendQQFeedback(config, openId, message.id, appended ? "已追加到动态。" : "已发布到动态。");
+  const feedback = appended ? "已追加到动态。" : "已发布到动态。";
+  const link = publishedId
+    ? await resolveSiteUrl(`/now/${publishedId}`).catch(() => "")
+    : "";
+  await sendQQFeedback(config, openId, message.id, link ? `${feedback}\n${link}` : feedback);
 }

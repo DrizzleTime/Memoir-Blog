@@ -78,7 +78,7 @@ export default async function SearchPage({
             搜索
           </button>
         </div>
-        <ArchiveFilters search filters={filters} options={options} />
+        <ArchiveFilters filters={filters} options={options} />
       </form>
 
       {hasQuery ? (
